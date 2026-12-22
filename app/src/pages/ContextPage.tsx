@@ -1,4 +1,5 @@
 import funders from '@/data/questions/funders.json'
+import { PageHeading, RadioPill } from '@/components/ui'
 
 const GRANT_STAGES = [
   { id: 'early', label: 'Early — still shaping the research design' },
@@ -19,77 +20,63 @@ interface ContextPageProps {
 
 export function ContextPage({ funder, grantStage, onSetFunder, onSetGrantStage, onNext, onBack }: ContextPageProps) {
   return (
-    <section className="min-h-screen flex flex-col items-center px-6 pt-20 pb-16">
-      <div className="max-w-[720px] w-full">
-        <h1 className="font-[family-name:var(--font-display)] text-3xl mb-3">
-          A little context
-        </h1>
-        <p className="text-[var(--color-ink-muted)] mb-8">
-          These are optional. They help the tool tailor its guidance to your specific situation.
-        </p>
+    <section className="page">
+      <PageHeading>A little context</PageHeading>
+      <p className="lead mb-8">
+        These are optional. They help the tool tailor its guidance to your specific situation.
+      </p>
 
-        {/* Funder selection */}
-        <div className="mb-10">
-          <h3 className="text-sm font-semibold tracking-wide mb-4">
-            Are you writing this for a specific funder?
-          </h3>
-          <div role="radiogroup" aria-label="Funder selection" className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+      <div className="q-block">
+        <fieldset>
+          <legend className="question-legend">Are you writing this for a specific funder?</legend>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {funders.map(f => (
-              <button
+              <RadioPill
                 key={f.id}
-                role="radio"
-                aria-checked={funder === f.id}
-                onClick={() => onSetFunder(funder === f.id ? undefined : f.id)}
-                className={`px-4 py-2.5 rounded-lg text-sm font-medium transition-all text-left focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)] focus:ring-offset-1 ${
-                  funder === f.id
-                    ? 'bg-[var(--color-accent)] text-white shadow-sm'
-                    : 'bg-[var(--color-surface-card)] border border-[var(--color-border)] text-[var(--color-ink-muted)] hover:border-[var(--color-border-strong)] hover:text-[var(--color-ink)]'
-                }`}
+                name="funder"
+                value={f.id}
+                checked={funder === f.id}
+                onChange={() => onSetFunder(f.id)}
               >
                 {f.label}
-              </button>
+              </RadioPill>
             ))}
           </div>
-        </div>
+        </fieldset>
+        {funder !== undefined && (
+          <p className="text-sm mt-3 mb-0">
+            <button onClick={() => onSetFunder(undefined)} className="link">Clear my answer about the funder</button>
+          </p>
+        )}
+      </div>
 
-        {/* Grant stage */}
-        <div className="mb-10">
-          <h3 className="text-sm font-semibold tracking-wide mb-4">
-            What stage is your application at?
-          </h3>
-          <div role="radiogroup" aria-label="Grant stage" className="flex flex-col gap-2">
+      <div className="q-block">
+        <fieldset>
+          <legend className="question-legend">What stage is your application at?</legend>
+          <div className="flex flex-col gap-2">
             {GRANT_STAGES.map(s => (
-              <button
+              <RadioPill
                 key={s.id}
-                role="radio"
-                aria-checked={grantStage === s.id}
-                onClick={() => onSetGrantStage(grantStage === s.id ? undefined : s.id)}
-                className={`px-4 py-3 rounded-lg text-sm font-medium transition-all text-left focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)] focus:ring-offset-1 ${
-                  grantStage === s.id
-                    ? 'bg-[var(--color-accent-light)] border-2 border-[var(--color-accent)] text-[var(--color-ink)]'
-                    : 'bg-[var(--color-surface-card)] border border-[var(--color-border)] text-[var(--color-ink-muted)] hover:border-[var(--color-border-strong)] hover:text-[var(--color-ink)]'
-                }`}
+                name="grant-stage"
+                value={s.id}
+                checked={grantStage === s.id}
+                onChange={() => onSetGrantStage(s.id)}
               >
                 {s.label}
-              </button>
+              </RadioPill>
             ))}
           </div>
-        </div>
+        </fieldset>
+        {grantStage !== undefined && (
+          <p className="text-sm mt-3 mb-0">
+            <button onClick={() => onSetGrantStage(undefined)} className="link">Clear my answer about the stage</button>
+          </p>
+        )}
+      </div>
 
-        <div className="flex gap-4 mt-8">
-          <button
-            onClick={onBack}
-            className="px-6 py-3 rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-surface-card)] font-semibold text-sm hover:bg-[var(--color-surface-warm)] transition-colors"
-          >
-            &larr; Back
-          </button>
-          <button
-            onClick={onNext}
-            className="px-6 py-3 rounded-lg bg-[var(--color-ink)] text-[var(--color-surface)] font-semibold text-sm hover:-translate-y-px hover:shadow-lg transition-all"
-          >
-            Continue &rarr;
-          </button>
-        </div>
+      <div className="flex flex-wrap gap-3 mt-4">
+        <button onClick={onBack} className="btn btn-secondary">Back</button>
+        <button onClick={onNext} className="btn btn-primary">Continue</button>
       </div>
     </section>
   )

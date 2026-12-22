@@ -1,7 +1,9 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useAssessment } from '@/hooks/useAssessment'
 import { useTheme } from '@/hooks/useTheme'
 import { Stepper } from '@/components/Stepper'
+import { SiteFooter } from '@/components/SiteFooter'
+import { STEP_LABELS, SITE_NAME } from '@/lib/steps'
 import { WelcomePage } from '@/pages/WelcomePage'
 import { ContextPage } from '@/pages/ContextPage'
 import { ResearchProfilePage } from '@/pages/ResearchProfilePage'
@@ -30,18 +32,54 @@ export default function App() {
     return () => window.removeEventListener('beforeunload', handler)
   }, [assessment.currentStepIndex])
 
+  // Which page is on screen. The deep dive has several question pages inside
+  // one step, and the research profile step has two forms (questionnaire or
+  // Express), so each of those counts as a page of its own.
+  const { currentStep, currentStepIndex, steps, activeDomains } = assessment
+  const domainCount = activeDomains.length
+  const domainIndex = Math.min(assessment.activeDomainIndex, Math.max(domainCount - 1, 0))
+  const pageKey =
+    overlayPage ??
+    (currentStep === 'deep-dive'
+      ? `deep-dive:${domainIndex}`
+      : currentStep === 'research-profile'
+      ? `research-profile:${assessment.mode === 'express' ? 'express' : 'questionnaire'}`
+      : currentStep)
+
+  const pageTitle = overlayPage
+    ? `${overlayPage === 'about' ? 'About' : 'Privacy'} | ${SITE_NAME}`
+    : `Step ${currentStepIndex + 1} of ${steps.length}: ${STEP_LABELS[currentStep]}${
+        currentStep === 'deep-dive' && domainCount > 1 ? ` (part ${domainIndex + 1} of ${domainCount})` : ''
+      } | ${SITE_NAME}`
+
+  useEffect(() => {
+    document.title = pageTitle
+  }, [pageTitle])
+
+  // When the page changes: go to the top and put keyboard focus on the new
+  // main heading, so keyboard and screen-reader users start where sighted
+  // users do. Not on first load, which would take focus from the browser.
+  const lastPageKey = useRef(pageKey)
+  useEffect(() => {
+    if (lastPageKey.current === pageKey) return
+    lastPageKey.current = pageKey
+    // The deep dive moves focus itself when it points out a missing answer.
+    if (document.activeElement?.getAttribute('role') === 'alert') return
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+    document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true })
+  }, [pageKey])
+
   return (
-    <div className="min-h-screen bg-[var(--color-surface)] text-[var(--color-ink)]">
+    <div className="min-h-screen flex flex-col bg-[var(--color-surface)] text-[var(--color-ink)]">
       <Stepper
         steps={assessment.steps}
-        currentStep={assessment.currentStep}
         currentStepIndex={assessment.currentStepIndex}
         theme={theme}
         onToggleTheme={toggleTheme}
         onNavigate={setOverlayPage}
       />
 
-      <main className="pt-16">
+      <main id="main" tabIndex={-1} className="flex-1">
         {overlayPage === 'about' && (
           <AboutPage onBack={() => setOverlayPage(null)} />
         )}
@@ -137,11 +175,12 @@ export default function App() {
             funder={assessment.funder}
             selectedCategories={assessment.selectedCategories}
             activeBranches={assessment.activeBranches}
-            theme={theme}
             onBack={assessment.prevStep}
           />
         )}
       </main>
+
+      <SiteFooter onNavigate={setOverlayPage} />
     </div>
   )
 }

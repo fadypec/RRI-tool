@@ -1,11 +1,21 @@
 import { useState } from 'react'
 import categories from '@/data/questions/phase2_categories.json'
+import { CheckRow, HelpText, PageHeading } from '@/components/ui'
 
 interface ResearchProfilePageProps {
   selectedCategories: string[]
   onToggleCategory: (id: string) => void
   onNext: () => void
   onBack: () => void
+}
+
+/** A short name for a reference list, shown in place of its full web address. */
+function referenceLabel(url: string): string {
+  if (url.includes('opcw.org')) return 'CWC Schedules'
+  if (url.includes('australia')) return 'Australia Group list'
+  if (url.includes('wassenaar')) return 'Wassenaar list'
+  if (url.includes('hse.gov.uk')) return 'ACDP list'
+  return 'link'
 }
 
 export function ResearchProfilePage({
@@ -16,100 +26,55 @@ export function ResearchProfilePage({
 }: ResearchProfilePageProps) {
   const [openHelp, setOpenHelp] = useState<string | null>(null)
 
-  const handleToggle = onToggleCategory
-
   return (
-    <section className="min-h-screen flex flex-col items-center px-6 pt-20 pb-16">
-      <div className="max-w-[720px] w-full">
-        <h1 className="font-[family-name:var(--font-display)] text-3xl mb-3">
-          What does your research involve?
-        </h1>
-        <p className="text-[var(--color-ink-muted)] mb-8">
-          Select all that apply. Each selection activates relevant assessment questions in the next step.
-        </p>
+    <section className="page">
+      <PageHeading>What does your research involve?</PageHeading>
+      <p className="lead mb-8">
+        Select all that apply. Each selection activates relevant assessment questions in the next step.
+      </p>
 
-        {categories.map(group => (
-          <div key={group.id} className="mb-8">
-            <div className="text-xs font-semibold tracking-wider uppercase text-[var(--color-ink-light)] pb-2 mb-3 border-b border-[var(--color-border)]">
-              {group.title}
-            </div>
+      {categories.map(group => (
+        <div key={group.id} className="q-block">
+          <fieldset>
+            <legend className="tag mb-3">{group.title}</legend>
 
             {group.items.map(item => {
-              const checked = selectedCategories.includes(item.id)
               const helpVisible = openHelp === item.id
+              const helpId = `help-${item.id}`
               return (
-                <div key={item.id} className="mb-0.5">
-                  <div className={`flex items-start gap-3 w-full text-left px-3 py-2.5 rounded-lg transition-colors ${
-                    checked ? 'bg-[var(--color-accent-light)]' : 'hover:bg-[var(--color-surface-warm)]'
-                  }`}>
-                    <button
-                      role="checkbox"
-                      aria-checked={checked}
-                      onClick={() => handleToggle(item.id)}
-                      className="flex items-start gap-3 flex-1 text-left focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)] focus:ring-offset-1 rounded-lg"
-                    >
-                      <span className={`w-5 h-5 rounded-[5px] border-2 flex items-center justify-center shrink-0 mt-0.5 transition-all ${
-                        checked
-                          ? 'bg-[var(--color-accent)] border-[var(--color-accent)]'
-                          : 'border-[var(--color-border-strong)] bg-[var(--color-surface-card)]'
-                      }`} aria-hidden="true">
-                        {checked && (
-                          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" className="text-white">
-                            <path d="M2.5 6L5 8.5L9.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                          </svg>
-                        )}
-                      </span>
-                      <span className="text-[0.95rem] leading-relaxed">{item.label}</span>
-                    </button>
-                    {item.helpText && (
+                <div key={item.id} className="mb-1">
+                  <CheckRow
+                    id={`category-${item.id}`}
+                    checked={selectedCategories.includes(item.id)}
+                    onChange={() => onToggleCategory(item.id)}
+                  >
+                    {item.label}
+                  </CheckRow>
+                  {item.helpText && (
+                    <div className="ml-11 mb-2">
                       <button
-                        onClick={(e) => { e.stopPropagation(); setOpenHelp(helpVisible ? null : item.id) }}
+                        onClick={() => setOpenHelp(helpVisible ? null : item.id)}
                         aria-expanded={helpVisible}
-                        aria-label={`More information about ${item.label}`}
-                        className="w-5 h-5 rounded-full border border-[var(--color-border-strong)] flex items-center justify-center shrink-0 mt-0.5 text-[0.6rem] font-bold text-[var(--color-ink-light)] hover:text-[var(--color-accent)] hover:border-[var(--color-accent)] transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]"
+                        aria-controls={helpId}
+                        className="link text-sm"
                       >
-                        ?
+                        More information<span className="sr-only"> about {item.label}</span>
                       </button>
-                    )}
-                  </div>
-                  {helpVisible && item.helpText && (
-                    <div className="ml-11 mr-8 mb-2 mt-1 px-3 py-2 text-sm text-[var(--color-ink-muted)] bg-[var(--color-surface-warm)] rounded-lg leading-relaxed">
-                      {item.helpText.split(/(https?:\/\/[^\s)]+)/).map((part: string, i: number) =>
-                        part.match(/^https?:\/\//) ? (
-                          <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="text-[var(--color-accent)] underline break-all">{
-                            // Show a short label instead of full URL
-                            part.includes('opcw.org') ? 'CWC Schedules' :
-                            part.includes('australia') ? 'Australia Group list' :
-                            part.includes('wassenaar') ? 'Wassenaar list' :
-                            part.includes('hse.gov.uk') ? 'ACDP list' :
-                            'link'
-                          }</a>
-                        ) : (
-                          <span key={i}>{part}</span>
-                        )
-                      )}
+                      <div id={helpId} hidden={!helpVisible} className="panel text-sm text-[var(--color-ink-muted)] leading-relaxed mt-2">
+                        <HelpText text={item.helpText} linkLabel={referenceLabel} />
+                      </div>
                     </div>
                   )}
                 </div>
               )
             })}
-          </div>
-        ))}
-
-        <div className="flex gap-4 mt-8">
-          <button
-            onClick={onBack}
-            className="px-6 py-3 rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-surface-card)] font-semibold text-sm hover:bg-[var(--color-surface-warm)] transition-colors"
-          >
-            &larr; Back
-          </button>
-          <button
-            onClick={onNext}
-            className="px-6 py-3 rounded-lg bg-[var(--color-ink)] text-[var(--color-surface)] font-semibold text-sm hover:-translate-y-px hover:shadow-lg transition-all"
-          >
-            Continue to deep dive &rarr;
-          </button>
+          </fieldset>
         </div>
+      ))}
+
+      <div className="flex flex-wrap gap-3 mt-4">
+        <button onClick={onBack} className="btn btn-secondary">Back</button>
+        <button onClick={onNext} className="btn btn-primary">Continue to deep dive</button>
       </div>
     </section>
   )

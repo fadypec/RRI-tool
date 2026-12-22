@@ -27,7 +27,18 @@ function trustedProxyHops(): number {
 app.set('trust proxy', trustedProxyHops())
 
 app.use(express.json({ limit: '50kb' }))
-app.use(helmet())
+// Helmet's defaults, with styles and fonts limited to this site: the fonts are
+// bundled with the app, so no visitor's browser needs to contact a font service.
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        'style-src': ["'self'"],
+        'font-src': ["'self'"],
+      },
+    },
+  }),
+)
 
 // In production, serve the Vite build
 app.use(express.static(path.join(import.meta.dirname, 'dist')))

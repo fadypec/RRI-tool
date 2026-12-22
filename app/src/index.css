@@ -1,65 +1,634 @@
+@import "./fonts.css";
 @import "tailwindcss";
 
-/* ─── Google Fonts ─── */
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap');
+/*
+ * Design tokens: the CLTR (Centre for Long-Term Resilience) brand.
+ * Values are copied from the CLTR Design System tokens. Change them here, not
+ * in the pages: every page reads colours and fonts from these variables.
+ */
+@theme static {
+  /* Only the brand palette exists, so an off-brand Tailwind colour cannot slip in. */
+  --color-*: initial;
 
-/* ─── Design Tokens ─── */
-@theme {
-  --font-display: 'Instrument Serif', Georgia, serif;
-  --font-body: 'Plus Jakarta Sans', -apple-system, sans-serif;
+  /* The brand faces come first; see fonts.css for why substitutes are loaded. */
+  --font-display: "Publico Headline", "Newsreader Variable", Georgia, serif;
+  --font-body: "TT Hoves Pro", "Plus Jakarta Sans Variable", Arial, sans-serif;
+  --font-mono: "TT Hoves Pro Mono", "IBM Plex Mono", ui-monospace, monospace;
 
-  --color-ink: #1a1f2e;
-  --color-ink-muted: #4a5068;
-  --color-ink-light: #6b7280;
-  --color-surface: #faf9f6;
-  --color-surface-warm: #f4f2ed;
-  --color-surface-card: #ffffff;
-  --color-border: #e8e6e1;
-  --color-border-strong: #d4d1ca;
-  --color-accent: #a07828;
-  --color-accent-hover: #8a6820;
-  --color-accent-light: #f5eddd;
+  /* Primary palette */
+  --color-white: #ffffff;
+  --color-cream: #fcf9f2;         /* page background */
+  --color-dark-cream: #ede9dd;    /* panels without links */
+  --color-dark-cream-70: #f3f1e9; /* panels */
+  --color-stone: #c7c4b7;         /* inactive controls only; never text */
+  --color-stone-70: #d8d6cd;      /* hairlines on cream */
+  --color-navy: #061927;          /* text; dark surfaces */
+  --color-navy-70: #515e68;       /* secondary text; control outlines */
+  --color-navy-40: #9ba3a9;       /* decoration only; never text */
 
-  --color-tier-low: #3d8b6e;
-  --color-tier-low-bg: #eef7f2;
-  --color-tier-moderate: #b8883b;
-  --color-tier-moderate-bg: #fdf6eb;
-  --color-tier-significant: #b54d4d;
-  --color-tier-significant-bg: #fcf0f0;
+  /* Accents */
+  --color-blue: #0570ba;          /* links, primary buttons, focus */
+  --color-blue-10: #e1f3ff;
+  --color-green: #15885a;         /* Biosecurity accent: text only at 24px or larger */
+  --color-yellow-10: #fff6e1;
+  --color-teal-light: #93e0ea;    /* links and accents on navy */
+
+  /* Light data colours: the result tiers. Always under navy text, always with the tier as a word. */
+  --color-data-green-light: #b4eedd;
+  --color-data-olive-light: #c8c294;
+  --color-data-orange-light: #feca89;
+  --color-data-red-light: #ffaeae;
+
+  /* Navy panels for the night theme (slightly lighter than the navy page) */
+  --color-navy-panel: #12293a;
+  --color-navy-card: #0c2233;
+  --color-navy-selected: #143246;
+
+  /*
+   * Roles (day theme). Contrast, worked out from the values above:
+   * ink on page 17.0:1; secondary text on page 6.3, on panel 5.9, on a selected
+   * row 5.9; link on page 4.95, on panel 4.6, on white 5.2; white on a primary
+   * button 5.2; control outlines 6.3; navy on the four tier tints 9.9 to 13.8.
+   */
+  --color-ink: var(--color-navy);
+  --color-ink-muted: var(--color-navy-70);
+  --color-ink-light: var(--color-navy-70);
+  --color-surface: var(--color-cream);
+  --color-surface-warm: var(--color-dark-cream-70);
+  --color-surface-card: var(--color-white);
+  --color-border: var(--color-stone-70);
+  --color-border-strong: var(--color-navy-70);
+  --color-accent: var(--color-blue);
+  --color-accent-hover: var(--color-navy);
+  --color-accent-light: var(--color-blue-10);
+  --color-on-accent: var(--color-white);
+  --color-primary: var(--color-blue);
+  --color-primary-hover: var(--color-navy);
+  --color-on-primary: var(--color-white);
+  --color-headline-accent: var(--color-green);
+  --color-disabled: var(--color-stone-70);
+  --color-on-disabled: var(--color-navy-70);
+  --color-attention: var(--color-yellow-10);
+  --color-on-attention: var(--color-navy);
+
+  /* Result tiers: the same tints in both themes, always with navy text. */
+  --color-tier-low-bg: var(--color-data-green-light);
+  --color-tier-watch-bg: var(--color-data-olive-light);
+  --color-tier-moderate-bg: var(--color-data-orange-light);
+  --color-tier-significant-bg: var(--color-data-red-light);
+  --color-tier-ink: var(--color-navy);
+
+  --radius-frame: 5px;
 }
 
-/* ─── Base ─── */
-html {
-  font-size: 16px;
-  scroll-behavior: smooth;
-}
-
-body {
-  font-family: var(--font-body);
-  color: var(--color-ink);
-  background: var(--color-surface);
-  line-height: 1.65;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-/* ─── Night mode ─── */
+/*
+ * Night theme. Contrast: cream on navy 17.0:1, on panels 12.7 to 15.5;
+ * secondary text 9.2 to 12.3; teal links 9.0 to 12.0; navy on a cream button
+ * 17.0; navy on teal 12.0; control outlines 5.8 to 7.0.
+ */
 [data-theme="dark"] {
-  --color-ink: #e8e6e1;
-  --color-ink-muted: #b0a89c;
-  --color-ink-light: #9a9488;
-  --color-surface: #1a1d24;
-  --color-surface-warm: #22262e;
-  --color-surface-card: #272b34;
-  --color-border: #363a44;
-  --color-border-strong: #484d58;
-  --color-accent: #d4a843;
-  --color-accent-hover: #e0b854;
-  --color-accent-light: #2e2820;
-  --color-tier-low: #5aad8a;
-  --color-tier-low-bg: #1e2c26;
-  --color-tier-moderate: #d4a843;
-  --color-tier-moderate-bg: #2e2820;
-  --color-tier-significant: #d46a6a;
-  --color-tier-significant-bg: #2e1e1e;
+  color-scheme: dark;
+  --color-ink: var(--color-cream);
+  --color-ink-muted: var(--color-stone-70);
+  --color-ink-light: var(--color-stone-70);
+  --color-surface: var(--color-navy);
+  --color-surface-warm: var(--color-navy-panel);
+  --color-surface-card: var(--color-navy-card);
+  --color-border: var(--color-navy-70);
+  --color-border-strong: var(--color-navy-40);
+  --color-accent: var(--color-teal-light);
+  --color-accent-hover: var(--color-cream);
+  --color-accent-light: var(--color-navy-selected);
+  --color-on-accent: var(--color-navy);
+  --color-primary: var(--color-cream);
+  --color-primary-hover: var(--color-white);
+  --color-on-primary: var(--color-navy);
+  --color-headline-accent: var(--color-teal-light);
+  --color-disabled: var(--color-navy-70);
+  --color-on-disabled: var(--color-cream);
+  --color-attention: var(--color-navy-panel);
+  --color-on-attention: var(--color-cream);
+}
+
+@layer base {
+  /* ─── Base ─── */
+  html {
+    font-size: 16px;
+  }
+
+  body {
+    font-family: var(--font-body);
+    font-size: 1rem;
+    line-height: 1.5;
+    color: var(--color-ink);
+    background: var(--color-surface);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  .font-display {
+    font-family: var(--font-display);
+    font-weight: 300;
+  }
+
+  fieldset {
+    min-width: 0;
+    border: 0;
+    margin: 0;
+    padding: 0;
+  }
+
+  legend {
+    padding: 0;
+  }
+
+  /* Keyboard focus is always visible, on text boxes too. */
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  /* Headings and the main region take focus when the page changes; they are not controls, so no ring. */
+  h1[tabindex="-1"]:focus,
+  main[tabindex="-1"]:focus {
+    outline: none;
+  }
+}
+
+@layer components {
+  /* ─── Page frame ─── */
+  .page {
+    width: 100%;
+    max-width: 670px;
+    margin-inline: auto;
+    padding: 3rem 1.25rem 4rem;
+  }
+
+  @media (max-width: 400px) {
+    .page {
+      padding-inline: 1rem;
+    }
+  }
+
+  .page-title {
+    font-size: clamp(2rem, 6vw, 2.5rem);
+    line-height: 1.15;
+    margin-bottom: 0.75rem;
+  }
+
+  .section-title {
+    font-size: 1.5rem;
+    line-height: 1.25;
+  }
+
+  .lead {
+    color: var(--color-ink-muted);
+  }
+
+  .rule {
+    border: 0;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    z-index: 1000;
+    background: var(--color-navy);
+    color: var(--color-cream);
+    padding: 10px 16px;
+    font-size: 0.875rem;
+  }
+
+  .skip-link:focus {
+    left: 0;
+  }
+
+  /* ─── Text styles ─── */
+  .tag {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    text-transform: uppercase;
+    color: var(--color-accent);
+  }
+
+  .tag-quiet {
+    color: var(--color-ink-muted);
+  }
+
+  .link {
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .link:hover {
+    color: var(--color-ink);
+  }
+
+  .badge {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    text-transform: uppercase;
+    white-space: nowrap;
+    padding: 0.125rem 0.5rem;
+    border-radius: var(--radius-frame);
+    color: var(--color-tier-ink);
+    background: var(--color-tier-low-bg);
+  }
+
+  .badge-moderate {
+    background: var(--color-tier-moderate-bg);
+  }
+
+  .badge-significant {
+    background: var(--color-tier-significant-bg);
+  }
+
+  /* ─── Buttons ─── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.25rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-frame);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .btn-small {
+    min-height: 2.25rem;
+    padding: 0.25rem 0.875rem;
+  }
+
+  .btn-primary {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+
+  .btn-primary:hover {
+    background: var(--color-primary-hover);
+    border-color: var(--color-primary-hover);
+  }
+
+  .btn-secondary {
+    background: transparent;
+    border-color: var(--color-ink);
+    color: var(--color-ink);
+  }
+
+  .btn-secondary:hover {
+    background: var(--color-surface-warm);
+  }
+
+  .btn-secondary[aria-current] {
+    background: var(--color-ink);
+    color: var(--color-surface);
+  }
+
+  .btn:disabled {
+    background: var(--color-disabled);
+    border-color: var(--color-disabled);
+    color: var(--color-on-disabled);
+    cursor: not-allowed;
+  }
+
+  /* ─── Form controls: real inputs, restyled ─── */
+  .check-input,
+  .radio-input {
+    appearance: none;
+    flex: none;
+    display: grid;
+    place-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0.125rem 0 0;
+    border: 2px solid var(--color-border-strong);
+    background: var(--color-surface-card);
+    cursor: pointer;
+  }
+
+  .check-input {
+    border-radius: 3px;
+  }
+
+  .radio-input {
+    border-radius: 50%;
+  }
+
+  .check-input::before {
+    content: "";
+    width: 0.75rem;
+    height: 0.75rem;
+    background: var(--color-on-accent);
+    clip-path: polygon(13% 47%, 0 62%, 40% 100%, 100% 22%, 86% 9%, 38% 70%);
+    transform: scale(0);
+  }
+
+  .radio-input::before {
+    content: "";
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--color-on-accent);
+    transform: scale(0);
+  }
+
+  .check-input:checked,
+  .radio-input:checked {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+  }
+
+  .check-input:checked::before,
+  .radio-input:checked::before {
+    transform: scale(1);
+  }
+
+  /* The whole row or pill shows the focus ring, not only the small box inside it. */
+  .option input:focus-visible {
+    outline: none;
+  }
+
+  .option:has(input:focus-visible) {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  /* A tick-list row */
+  .option-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.625rem 0.75rem;
+    border-radius: var(--radius-frame);
+    cursor: pointer;
+  }
+
+  .option-row:hover {
+    background: var(--color-surface-warm);
+  }
+
+  .option-row:has(input:checked) {
+    background: var(--color-accent-light);
+  }
+
+  /* A framed choice: Yes / No / Unsure, funders, stages, modes */
+  .option-pill {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.625rem;
+    padding: 0.625rem 0.875rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-frame);
+    background: var(--color-surface-card);
+    cursor: pointer;
+  }
+
+  .option-pill:hover {
+    border-color: var(--color-ink);
+  }
+
+  .option-pill:has(input:checked) {
+    border-color: var(--color-accent);
+    outline: 1px solid var(--color-accent);
+    background: var(--color-accent-light);
+  }
+
+  .option-pill:has(input:checked):has(input:focus-visible) {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  .field {
+    display: block;
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-frame);
+    background: var(--color-surface-card);
+    color: var(--color-ink);
+    font-size: 1rem;
+    line-height: 1.5;
+    resize: vertical;
+  }
+
+  .field-label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+  }
+
+  .question-legend {
+    display: block;
+    width: 100%;
+    font-weight: 600;
+    line-height: 1.45;
+    margin-bottom: 0.75rem;
+  }
+
+  /* ─── Blocks ─── */
+  /* Questions and prompts are not boxed: a hairline and space separate them. */
+  .q-block {
+    border-top: 1px solid var(--color-border);
+    padding-block: 1.5rem;
+  }
+
+  .panel {
+    background: var(--color-surface-warm);
+    border-radius: var(--radius-frame);
+    padding: 1rem 1.25rem;
+  }
+
+  .panel-attention {
+    background: var(--color-attention);
+    color: var(--color-on-attention);
+    border: 1px solid var(--color-border-strong);
+  }
+
+  /* ─── Results grid ─── */
+  .result-grid {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 4px;
+  }
+
+  .result-grid caption {
+    caption-side: top;
+    text-align: left;
+    padding: 0 4px 0.5rem;
+  }
+
+  .result-grid th {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 0.75rem;
+    line-height: 1.35;
+    text-transform: uppercase;
+    color: var(--color-ink-muted);
+  }
+
+  .result-grid thead th {
+    padding: 0 2px 0.25rem;
+    vertical-align: bottom;
+    text-align: center;
+  }
+
+  .result-grid .result-grid-corner {
+    width: 6.75rem;
+    height: auto;
+    padding: 0;
+  }
+
+  .result-grid tbody th {
+    padding-right: 0.5rem;
+    text-align: right;
+  }
+
+  .result-grid td {
+    height: 5.5rem;
+    padding: 0.375rem 0.25rem;
+    border-radius: var(--radius-frame);
+    color: var(--color-tier-ink);
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.35;
+    text-align: center;
+    vertical-align: middle;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
+  /* The selected cell: a navy frame inside, and a ring in the text colour outside, so it stands out on either theme. */
+  .result-grid td[data-selected] {
+    font-weight: 700;
+    border: 2px solid var(--color-tier-ink);
+    outline: 2px solid var(--color-ink);
+    outline-offset: 1px;
+  }
+
+  .result-grid-yours {
+    display: block;
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    margin-bottom: 0.125rem;
+  }
+
+  @media (min-width: 480px) {
+    .result-grid {
+      border-spacing: 6px;
+    }
+
+    .result-grid td {
+      font-size: 0.875rem;
+      padding: 0.5rem;
+    }
+
+    .result-grid-yours {
+      font-size: 0.75rem;
+    }
+  }
+
+  /* On a phone the row headings turn on their side, so the three columns keep their width. */
+  @media (max-width: 479.98px) {
+    .result-grid .result-grid-corner {
+      width: 1.5rem;
+    }
+
+    .result-grid td {
+      font-size: 0.6875rem;
+      padding-inline: 0.125rem;
+    }
+
+    .result-grid tbody th {
+      padding: 0;
+      text-align: center;
+    }
+
+    .result-grid tbody th > span {
+      display: inline-block;
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      white-space: nowrap;
+    }
+  }
+}
+
+/* Systems that force their own colours draw the ordinary controls. */
+@media (forced-colors: active) {
+  .check-input,
+  .radio-input {
+    appearance: auto;
+  }
+
+  .check-input::before,
+  .radio-input::before {
+    display: none;
+  }
+}
+
+/* ─── Movement: only for people who have not asked their device to reduce it ─── */
+@keyframes result-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.04);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  .btn,
+  .link,
+  .option-row,
+  .option-pill,
+  .check-input,
+  .radio-input,
+  .field {
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .check-input::before,
+  .radio-input::before {
+    transition: transform 0.1s ease;
+  }
+
+  /* Draws the eye to the result three times, then stops. */
+  .result-grid td[data-selected] {
+    animation: result-pulse 1.6s ease-in-out 3;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none;
+  }
 }

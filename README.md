@@ -78,4 +78,4 @@ Apache 2.0 — see [LICENSE](LICENSE). Chosen for the explicit patent grant, whi
 
 ## Privacy
 
-Standard mode: your research content never leaves your device. Augmented/Express modes: text you choose to submit is sent through this server to the Anthropic API for classification only. This server does not keep it; Anthropic does not use it for training and deletes it within 30 days under its standard API terms. See the in-app [Privacy page](docs/design_decisions.md) for full details.
+Standard mode: your research content never leaves your device. Augmented/Express modes: text you choose to submit is sent through this server to the Anthropic API for classification only. This server does not keep it; Anthropic does not use it for training and deletes it within 30 days under its standard API terms. See the in-app Privacy page ([source](app/src/pages/PrivacyPage.tsx)) for full details.

@@ -1,0 +1,19 @@
+/*
+ * FONTS: the one place to change.
+ *
+ * CLTR's own typefaces (Publico Headline, TT Hoves Pro and TT Hoves Pro Mono)
+ * are licensed for use on CLTR's own domains only, and their files must not be
+ * put in this public repository. Until the tool is served from a CLTR domain it
+ * uses the open-licence substitutes the CLTR Design System names: Newsreader,
+ * Plus Jakarta Sans and IBM Plex Mono. They are bundled with the app (from the
+ * @fontsource packages), so no visitor's browser contacts a font service.
+ *
+ * When the tool moves to a CLTR domain: replace the imports below with
+ * @font-face rules that point at the licensed files. The font stacks in
+ * index.css already list the brand faces first, so nothing else has to change.
+ */
+@import "@fontsource-variable/newsreader/opsz.css";
+@import "@fontsource-variable/newsreader/opsz-italic.css";
+@import "@fontsource-variable/plus-jakarta-sans/wght.css";
+@import "@fontsource-variable/plus-jakarta-sans/wght-italic.css";
+@import "@fontsource/ibm-plex-mono/latin-500.css";

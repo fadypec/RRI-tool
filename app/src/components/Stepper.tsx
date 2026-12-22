@@ -1,100 +1,88 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Step, Theme } from '@/types/assessment'
-
-const STEP_LABELS: Record<Step, string> = {
-  welcome: 'Welcome',
-  context: 'Context',
-  'research-profile': 'Research Profile',
-  'deep-dive': 'Deep Dive',
-  reflection: 'Reflection',
-  safeguards: 'Safeguards',
-  results: 'Results',
-}
+import { STEP_LABELS, SITE_NAME } from '@/lib/steps'
 
 interface StepperProps {
   steps: Step[]
-  currentStep: Step
   currentStepIndex: number
   theme: Theme
   onToggleTheme: () => void
   onNavigate: (page: 'about' | 'privacy' | null) => void
 }
 
-export function Stepper({ steps, currentStep, currentStepIndex, theme, onToggleTheme, onNavigate }: StepperProps) {
+/**
+ * The site header: the CLTR logo and tool name, the menu, and the progress
+ * through the seven steps. The progress list shows where the researcher is; it
+ * is not a set of links, so it is an ordered list and not a navigation region.
+ */
+export function Stepper({ steps, currentStepIndex, theme, onToggleTheme, onNavigate }: StepperProps) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && menuOpen) {
         setMenuOpen(false)
+        menuButtonRef.current?.focus()
       }
     }
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
   }, [menuOpen])
 
+  const menuItem = 'block w-full text-left px-3 py-2.5 text-sm font-medium rounded-[5px] hover:bg-[var(--color-surface-warm)]'
+
   return (
-    <nav role="navigation" aria-label="Assessment progress" className="fixed top-0 left-0 right-0 z-50 backdrop-blur-xl border-b border-[var(--color-border)]"
-      style={{ background: theme === 'dark' ? 'rgba(26,29,36,0.92)' : 'rgba(250,249,246,0.92)' }}>
-      <div className="max-w-[960px] mx-auto flex items-center px-6 py-3">
-        <div className="text-sm font-semibold tracking-widest mr-8 shrink-0 uppercase">
-          RRI STEER
-        </div>
+    <header className="border-b border-[var(--color-border)] no-print">
+      <a href="#main" className="skip-link">Skip to main content</a>
 
-        <div className="flex items-center gap-0 flex-1 overflow-hidden">
-          {steps.map((step, i) => (
-            <div key={step} className="flex items-center">
-              {i > 0 && <div className="w-5 h-px bg-[var(--color-border)] mx-1 shrink-0" />}
-              <div className={`flex items-center gap-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
-                i < currentStepIndex ? 'text-[var(--color-tier-low)]' :
-                i === currentStepIndex ? 'text-[var(--color-accent)] font-semibold' :
-                'text-[var(--color-ink-light)]'
-              }`}>
-                <span className={`w-1.5 h-1.5 rounded-full shrink-0 transition-all ${
-                  i < currentStepIndex ? 'bg-[var(--color-tier-low)]' :
-                  i === currentStepIndex ? 'bg-[var(--color-accent)] shadow-[0_0_0_3px_rgba(196,148,58,0.12)]' :
-                  'bg-[var(--color-border-strong)]'
-                }`} />
-                <span className="hidden sm:inline">{STEP_LABELS[step]}</span>
-              </div>
-            </div>
-          ))}
-        </div>
+      <div className="max-w-[960px] mx-auto flex items-center gap-3 sm:gap-4 px-4 sm:px-5 py-3">
+        <a
+          href="https://www.longtermresilience.org/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="shrink-0"
+        >
+          {/* The logo file is used as supplied: navy on the light theme, cream on navy. */}
+          <img
+            src={theme === 'dark' ? '/brand/cltr-logo-cream.svg' : '/brand/cltr-logo-navy.svg'}
+            alt="The Centre for Long-Term Resilience"
+            width={134}
+            height={32}
+            className="block h-7 sm:h-8 w-auto"
+          />
+          <span className="sr-only"> (opens in new tab)</span>
+        </a>
+        <span className="tag tag-quiet text-[var(--color-ink)] pl-3 sm:pl-4 border-l border-[var(--color-border)] whitespace-nowrap">
+          {SITE_NAME}
+        </span>
 
-        {/* Hamburger menu */}
-        <div className="relative ml-4 shrink-0">
+        <div className="relative ml-auto shrink-0">
           <button
+            ref={menuButtonRef}
             onClick={() => setMenuOpen(!menuOpen)}
-            className="w-9 h-9 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-card)] flex flex-col items-center justify-center gap-1 hover:border-[var(--color-border-strong)] hover:bg-[var(--color-surface-warm)] transition-all"
-            aria-label="Menu"
+            className="btn btn-secondary btn-small !px-2.5 sm:!px-3.5"
             aria-expanded={menuOpen}
+            aria-controls="site-menu"
           >
-            <span className="block w-4 h-[1.5px] bg-[var(--color-ink-muted)] rounded-sm" />
-            <span className="block w-4 h-[1.5px] bg-[var(--color-ink-muted)] rounded-sm" />
-            <span className="block w-4 h-[1.5px] bg-[var(--color-ink-muted)] rounded-sm" />
+            Menu
           </button>
 
           {menuOpen && (
             <>
               <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
-              <div className="absolute top-[calc(100%+8px)] right-0 z-20 bg-[var(--color-surface-card)] border border-[var(--color-border)] rounded-xl p-1 min-w-[200px] shadow-lg">
-                <button
-                  onClick={() => { onNavigate('about'); setMenuOpen(false) }}
-                  className="block w-full text-left px-3 py-2 text-sm font-medium text-[var(--color-ink-muted)] rounded-md hover:bg-[var(--color-surface-warm)] hover:text-[var(--color-ink)] transition-colors"
-                >
+              <div
+                id="site-menu"
+                className="absolute top-[calc(100%+8px)] right-0 z-20 bg-[var(--color-surface-card)] border border-[var(--color-border-strong)] rounded-[5px] p-1 min-w-[220px]"
+              >
+                <button onClick={() => { onNavigate('about'); setMenuOpen(false) }} className={menuItem}>
                   About this tool
                 </button>
-                <button
-                  onClick={() => { onNavigate('privacy'); setMenuOpen(false) }}
-                  className="block w-full text-left px-3 py-2 text-sm font-medium text-[var(--color-ink-muted)] rounded-md hover:bg-[var(--color-surface-warm)] hover:text-[var(--color-ink)] transition-colors"
-                >
+                <button onClick={() => { onNavigate('privacy'); setMenuOpen(false) }} className={menuItem}>
                   Privacy
                 </button>
-                <div className="h-px bg-[var(--color-border)] mx-2 my-1" />
-                <button
-                  onClick={() => { onToggleTheme(); setMenuOpen(false) }}
-                  className="block w-full text-left px-3 py-2 text-sm font-medium text-[var(--color-ink-muted)] rounded-md hover:bg-[var(--color-surface-warm)] hover:text-[var(--color-ink)] transition-colors"
-                >
+                <hr className="rule mx-2 my-1" />
+                <button onClick={() => { onToggleTheme(); setMenuOpen(false); menuButtonRef.current?.focus() }} className={menuItem}>
                   {theme === 'light' ? 'Switch to night mode' : 'Switch to day mode'}
                 </button>
               </div>
@@ -102,6 +90,51 @@ export function Stepper({ steps, currentStep, currentStepIndex, theme, onToggleT
           )}
         </div>
       </div>
-    </nav>
+
+      <div className="max-w-[960px] mx-auto px-4 sm:px-5 pb-3">
+        <p className="tag tag-quiet m-0">
+          Step {currentStepIndex + 1} of {steps.length}:{' '}
+          <span className="text-[var(--color-ink)]">{STEP_LABELS[steps[currentStepIndex]]}</span>
+        </p>
+
+        <ol aria-label="Assessment progress" className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 p-0 list-none">
+          {steps.map((step, i) => {
+            const done = i < currentStepIndex
+            const current = i === currentStepIndex
+            return (
+              <li
+                key={step}
+                aria-current={current ? 'step' : undefined}
+                className={`flex items-center gap-1.5 text-sm ${
+                  current ? 'font-semibold text-[var(--color-ink)]' : 'text-[var(--color-ink-muted)]'
+                }`}
+              >
+                {/* The marker shows the state by shape as well as colour: a tick, a filled number, or an outlined number. */}
+                <span
+                  aria-hidden="true"
+                  className={`grid place-items-center w-6 h-6 rounded-full border text-xs font-semibold shrink-0 ${
+                    current
+                      ? 'bg-[var(--color-ink)] border-[var(--color-ink)] text-[var(--color-surface)]'
+                      : 'border-[var(--color-border-strong)]'
+                  }`}
+                >
+                  {done ? (
+                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                      <path d="M2.5 6L5 8.5L9.5 3.5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  ) : (
+                    i + 1
+                  )}
+                </span>
+                <span className={`sr-only md:not-sr-only ${current ? 'md:underline md:underline-offset-4' : ''}`}>
+                  {STEP_LABELS[step]}
+                </span>
+                <span className="sr-only">{done ? ' (completed)' : current ? ' (current step)' : ' (not started)'}</span>
+              </li>
+            )
+          })}
+        </ol>
+      </div>
+    </header>
   )
 }

@@ -1,9 +1,19 @@
 import { useMemo, useState } from 'react'
-import { AssessmentGrid } from '@/components/AssessmentGrid'
+import { AssessmentGrid, ResultSentence } from '@/components/AssessmentGrid'
+import { Notice, PageHeading } from '@/components/ui'
 import { assembleTemplate, countWords, generateMarkdown } from '@/lib/templateAssembly'
 import { computeConcernLevel, computePreparedness, CELL_FRAMING, GRID_LABELS } from '@/lib/scoring'
 import { downloadPdf } from '@/lib/pdfExport'
-import type { AssessmentResult, Concern, SafeguardResponses, Theme } from '@/types/assessment'
+import type { AssessmentResult, Concern, SafeguardResponses } from '@/types/assessment'
+
+const BROADER_LINKS = [
+  { href: 'https://tas.ac.uk/responsible-research-innovation/', label: 'Public engagement — TAS Hub RRI Cards' },
+  { href: 'https://www.ukri.org/manage-your-award/publishing-your-research-findings/making-your-research-publications-open-access/', label: 'Open access — UKRI Policy' },
+  { href: 'https://www.ukri.org/what-we-do/supporting-healthy-research-and-innovation-culture/equality-diversity-and-inclusion/', label: 'EDI — UKRI Guidance' },
+  { href: 'https://ukrio.org/research-integrity/the-concordat-to-support-research-integrity/', label: 'Research integrity — UK Concordat' },
+  { href: 'https://www.ukri.org/manage-your-award/good-research-resource-hub/environmental-sustainability/', label: 'Environmental sustainability — UKRI Guidance' },
+  { href: 'https://orbit-rri.org/tools/self-assessment-tool/', label: 'RRI self-reflection — ORBIT Tool' },
+]
 
 interface ResultsPageProps {
   concerns: Concern[]
@@ -13,11 +23,10 @@ interface ResultsPageProps {
   funder: string | undefined
   selectedCategories: string[]
   activeBranches: string[]
-  theme: Theme
   onBack: () => void
 }
 
-export function ResultsPage({ concerns, unansweredCount, safeguards, funder, selectedCategories, activeBranches, theme, onBack }: ResultsPageProps) {
+export function ResultsPage({ concerns, unansweredCount, safeguards, funder, selectedCategories, activeBranches, onBack }: ResultsPageProps) {
   const [pdfLoading, setPdfLoading] = useState(false)
   const [status, setStatus] = useState('')
   const [exportError, setExportError] = useState('')
@@ -81,193 +90,161 @@ export function ResultsPage({ concerns, unansweredCount, safeguards, funder, sel
     }
   }
 
-  const signalColors: Record<string, { bg: string; text: string; border: string }> = {
-    significant: {
-      bg: 'var(--color-tier-significant-bg)',
-      text: 'var(--color-tier-significant)',
-      border: 'var(--color-tier-significant)',
-    },
-    moderate: {
-      bg: 'var(--color-tier-moderate-bg)',
-      text: 'var(--color-tier-moderate)',
-      border: 'var(--color-tier-moderate)',
-    },
-    note: {
-      bg: 'var(--color-tier-low-bg)',
-      text: 'var(--color-tier-low)',
-      border: 'var(--color-tier-low)',
-    },
+  const signalBadge: Record<string, string> = {
+    significant: 'badge badge-significant',
+    moderate: 'badge badge-moderate',
+    note: 'badge',
   }
 
   if (unansweredCount > 0) {
     // The question pages do not let anyone through with gaps, so this is a
     // safety net: never show a result worked out from missing answers.
     return (
-      <section className="min-h-screen flex flex-col items-center px-6 pt-20 pb-16">
-        <div className="max-w-[720px] w-full">
-          <h1 className="font-[family-name:var(--font-display)] text-3xl mb-3">Your assessment is not complete</h1>
-          <p className="text-[var(--color-ink-muted)] mb-8">
-            {unansweredCount === 1 ? '1 question has' : `${unansweredCount} questions have`} no answer yet, so a
-            result cannot be shown. Go back to the question pages and answer {unansweredCount === 1 ? 'it' : 'them'}:
-            &ldquo;Unsure&rdquo; is a valid answer.
-          </p>
-          <button onClick={onBack} className="px-6 py-3 rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-surface-card)] font-semibold text-sm">
-            &larr; Back
-          </button>
-        </div>
+      <section className="page">
+        <PageHeading>Your assessment is not complete</PageHeading>
+        <p className="lead mb-8">
+          {unansweredCount === 1 ? '1 question has' : `${unansweredCount} questions have`} no answer yet, so a
+          result cannot be shown. Go back to the question pages and answer {unansweredCount === 1 ? 'it' : 'them'}:
+          &ldquo;Unsure&rdquo; is a valid answer.
+        </p>
+        <button onClick={onBack} className="btn btn-secondary">Back</button>
       </section>
     )
   }
 
+  const shownConcerns = concerns.filter(c => c.signal !== 'none')
+  const overLimit = wordCount > 500
+
   return (
-    <section className="min-h-screen flex flex-col items-center px-6 pt-20 pb-16">
-      <div className="max-w-[720px] w-full">
-        {/* Header */}
-        <div className="text-center mb-10">
-          <h1 className="font-[family-name:var(--font-display)] text-3xl mb-2">Your Assessment</h1>
-          <p className="text-[var(--color-ink-muted)]">Based on your responses across all phases</p>
-        </div>
+    <section className="page">
+      <PageHeading>Your assessment</PageHeading>
+      <p className="lead mb-6">Based on your responses across all phases</p>
 
-        {/* Assessment Grid */}
-        <AssessmentGrid concernLevel={concernLevel} preparedness={preparedness} theme={theme} />
+      {/* The result in words first, then the grid */}
+      <ResultSentence concernLevel={concernLevel} preparedness={preparedness} />
 
-        {/* Framing text */}
-        <p className="text-center text-sm text-[var(--color-ink-muted)] mt-6 mb-10 leading-relaxed">
-          {framing}
-        </p>
+      <div className="mt-6">
+        <AssessmentGrid concernLevel={concernLevel} preparedness={preparedness} />
+      </div>
 
-        {/* Why this assessment */}
-        <h3 className="text-sm font-semibold tracking-wide mb-2 mt-10">Why this assessment</h3>
-        <p className="text-xs text-[var(--color-ink-light)] mb-4">
+      <p className="text-[var(--color-ink-muted)] mt-6 mb-10 leading-relaxed">
+        {framing}
+      </p>
+
+      {/* Why this assessment */}
+      <div className="q-block">
+        <h2 className="section-title mb-2">Why this assessment</h2>
+        <p className="text-sm text-[var(--color-ink-muted)] mb-2">
           The following factors contributed to your concern level and preparedness rating.
         </p>
 
         {concerns.length === 0 ? (
-          <div className="p-5 bg-[var(--color-surface-card)] border border-[var(--color-border)] rounded-xl mb-6">
-            <p className="text-sm text-[var(--color-ink-muted)]">
-              No specific dual-use concerns were identified based on your responses. This does not guarantee
-              the absence of concerns — the assessment is only as good as the information provided.
-            </p>
-          </div>
+          <p className="text-[var(--color-ink-muted)] mt-4">
+            No specific dual-use concerns were identified based on your responses. This does not guarantee
+            the absence of concerns — the assessment is only as good as the information provided.
+          </p>
         ) : (
-          concerns.filter(c => c.signal !== 'none').map(concern => {
-            const colors = signalColors[concern.signal] ?? signalColors.note
-            return (
-              <div
+          <ul className="list-none p-0 m-0">
+            {shownConcerns.map((concern, i) => (
+              <li
                 key={concern.id}
-                className="flex gap-4 p-5 bg-[var(--color-surface-card)] border border-[var(--color-border)] rounded-xl mb-3"
-                style={{ borderLeftWidth: '3px', borderLeftColor: colors.border }}
+                className={`py-4 ${i > 0 ? 'border-t border-[var(--color-border)]' : ''}`}
               >
-                <span
-                  className="text-[0.65rem] font-bold tracking-wider uppercase px-2 py-0.5 rounded shrink-0 h-fit"
-                  style={{ background: colors.bg, color: colors.text }}
-                >
-                  {concern.signal}
+                <span className={signalBadge[concern.signal] ?? signalBadge.note}>{concern.signal}</span>
+                <h3 className="font-semibold mt-2 mb-1">{concern.title}</h3>
+                <p className="text-sm text-[var(--color-ink-muted)] leading-relaxed m-0">
+                  {concern.description}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {/* Template output */}
+      <div className="q-block">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h2 className="section-title m-0">Draft RRI text</h2>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className={`text-sm ${overLimit ? 'font-semibold text-[var(--color-ink)]' : 'text-[var(--color-ink-muted)]'}`}>
+              {wordCount} / 500 words{overLimit && `: ${wordCount - 500} over the limit`}
+            </span>
+            <button onClick={handleCopyTemplate} className="btn btn-secondary btn-small">
+              Copy to clipboard
+            </button>
+          </div>
+        </div>
+        <div className="panel leading-[1.7] whitespace-pre-line">
+          {templateText.split(/(\[PLACEHOLDER:[^\]]+\])/).map((part, i) => {
+            if (part.startsWith('[PLACEHOLDER:')) {
+              return (
+                <span key={i} className="bg-[var(--color-accent-light)] px-1 rounded-[3px] font-medium">
+                  {part}
                 </span>
-                <div className="flex-1">
-                  <div className="font-semibold text-[0.95rem] mb-1">{concern.title}</div>
-                  <p className="text-sm text-[var(--color-ink-muted)] leading-relaxed m-0">
-                    {concern.description}
-                  </p>
-                </div>
-              </div>
-            )
-          })
-        )}
-
-        {/* Template output */}
-        <div className="bg-[var(--color-surface-warm)] border border-[var(--color-border)] rounded-xl p-6 mt-10">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-semibold m-0">Draft RRI text</h3>
-            <div className="flex items-center gap-3">
-              <span className={`text-xs font-medium ${wordCount > 500 ? 'text-[var(--color-tier-significant)]' : 'text-[var(--color-ink-light)]'}`}>
-                {wordCount} / 500 words
+              )
+            }
+            // The draft marks a few words as **bold** (Markdown); show them bold here.
+            return (
+              <span key={i}>
+                {part.split(/(\*\*[^*]+\*\*)/).map((piece, j) =>
+                  /^\*\*[^*]+\*\*$/.test(piece) ? <strong key={j}>{piece.slice(2, -2)}</strong> : piece,
+                )}
               </span>
-              <button
-                onClick={handleCopyTemplate}
-                className="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--color-border-strong)] bg-[var(--color-surface-card)] hover:bg-[var(--color-surface)] transition-colors"
-              >
-                Copy to clipboard
-              </button>
-            </div>
-          </div>
-          <div className="text-[0.95rem] leading-[1.75] whitespace-pre-line">
-            {templateText.split(/(\[PLACEHOLDER:[^\]]+\])/).map((part, i) => {
-              if (part.startsWith('[PLACEHOLDER:')) {
-                return (
-                  <span key={i} className="bg-[var(--color-accent-light)] text-[var(--color-accent)] px-1 rounded text-[0.88rem] font-medium">
-                    {part}
-                  </span>
-                )
-              }
-              return <span key={i}>{part}</span>
-            })}
-          </div>
+            )
+          })}
         </div>
+      </div>
 
-        {/* Broader RRI links */}
-        <div className="mt-8 p-5 bg-[var(--color-surface-card)] border border-[var(--color-border)] rounded-xl">
-          <h3 className="text-sm font-semibold mb-3">Broader RRI considerations</h3>
-          <p className="text-xs text-[var(--color-ink-light)] mb-3">
-            For dimensions beyond dual-use and security:
-          </p>
-          <div className="flex flex-col gap-1.5 text-sm">
-            <a href="https://tas.ac.uk/responsible-research-innovation/" target="_blank" rel="noopener" className="text-[var(--color-accent)] hover:underline">Public engagement — TAS Hub RRI Cards</a>
-            <a href="https://www.ukri.org/manage-your-award/publishing-your-research-findings/making-your-research-publications-open-access/" target="_blank" rel="noopener" className="text-[var(--color-accent)] hover:underline">Open access — UKRI Policy</a>
-            <a href="https://www.ukri.org/what-we-do/supporting-healthy-research-and-innovation-culture/equality-diversity-and-inclusion/" target="_blank" rel="noopener" className="text-[var(--color-accent)] hover:underline">EDI — UKRI Guidance</a>
-            <a href="https://ukrio.org/research-integrity/the-concordat-to-support-research-integrity/" target="_blank" rel="noopener" className="text-[var(--color-accent)] hover:underline">Research integrity — UK Concordat</a>
-            <a href="https://www.ukri.org/manage-your-award/good-research-resource-hub/environmental-sustainability/" target="_blank" rel="noopener" className="text-[var(--color-accent)] hover:underline">Environmental sustainability — UKRI Guidance</a>
-            <a href="https://orbit-rri.org/tools/self-assessment-tool/" target="_blank" rel="noopener" className="text-[var(--color-accent)] hover:underline">RRI self-reflection — ORBIT Tool</a>
-          </div>
-        </div>
+      {/* Broader RRI links */}
+      <div className="q-block">
+        <h2 className="section-title mb-2">Broader RRI considerations</h2>
+        <p className="text-sm text-[var(--color-ink-muted)] mb-3">
+          For dimensions beyond dual-use and security (each link opens in a new tab):
+        </p>
+        <ul className="list-none p-0 m-0 flex flex-col gap-2">
+          {BROADER_LINKS.map(link => (
+            <li key={link.href}>
+              <a href={link.href} target="_blank" rel="noopener noreferrer" className="link">{link.label}</a>
+            </li>
+          ))}
+        </ul>
+      </div>
 
-        {/* Export bar — uses fixed dark colors so it stands out in both modes */}
-        <div className="rounded-2xl p-5 mt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4" style={{ background: '#1a1f2e' }}>
-          <p className="text-sm m-0" style={{ color: 'rgba(255,255,255,0.7)' }}>
-            <strong style={{ color: '#fff' }}>Your results are not stored.</strong> Download before closing this page.
-          </p>
-          <div className="flex gap-2 shrink-0">
-            <button
-              onClick={handleDownloadPdf}
-              disabled={pdfLoading}
-              className="px-4 py-2 rounded-lg text-sm font-medium hover:-translate-y-px transition-all"
-              style={{ background: 'rgba(255,255,255,0.1)', color: '#fff', border: '1px solid rgba(255,255,255,0.15)' }}
-            >
-              {pdfLoading ? 'Preparing…' : 'Download PDF'}
-            </button>
-            <button
-              onClick={handleDownloadMd}
-              className="px-4 py-2 rounded-lg text-sm font-medium hover:-translate-y-px transition-all"
-              style={{ background: 'rgba(255,255,255,0.1)', color: '#fff', border: '1px solid rgba(255,255,255,0.15)' }}
-            >
-              Download Markdown
-            </button>
-          </div>
-        </div>
-
-        <p role="status" className="text-sm text-[var(--color-ink-muted)] mt-3 mb-0 min-h-[1.5em]">{status}</p>
-        {exportError && (
-          <div role="alert" className="p-4 bg-[var(--color-tier-significant-bg)] border border-[var(--color-tier-significant)] rounded-lg mt-2">
-            <p className="text-sm text-[var(--color-ink)] m-0">{exportError}</p>
-          </div>
-        )}
-
-        {/* Disclaimer */}
-        <div className="flex gap-4 p-5 rounded-xl border-l-[3px] border-[var(--color-ink-light)] mt-4 bg-[var(--color-surface-card)] border border-[var(--color-border)]">
-          <span className="text-lg shrink-0">&#9432;</span>
-          <p className="text-sm text-[var(--color-ink-muted)] leading-relaxed m-0">
-            This assessment does not replace institutional review. The concern level reflects the inherent
-            dual-use characteristics of your research; the preparedness axis reflects the safeguards you
-            have described.
-          </p>
-        </div>
-
-        {/* Back button */}
-        <div className="mt-8">
-          <button onClick={onBack} className="px-6 py-3 rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-surface-card)] font-semibold text-sm hover:bg-[var(--color-surface-warm)] transition-colors">
-            &larr; Back to safeguards
+      {/* Export bar: navy in both themes, so it reads as the place to save the work */}
+      <div
+        data-theme="dark"
+        className="rounded-[5px] p-5 mt-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-[var(--color-surface)] text-[var(--color-ink)] border border-[var(--color-border)]"
+      >
+        <p className="text-sm m-0 text-[var(--color-ink-muted)]">
+          <strong className="text-[var(--color-ink)]">Your results are not stored.</strong> Download before closing this page.
+        </p>
+        <div className="flex flex-wrap gap-2 shrink-0">
+          <button onClick={handleDownloadPdf} disabled={pdfLoading} className="btn btn-primary btn-small">
+            {pdfLoading ? 'Preparing…' : 'Download PDF'}
+          </button>
+          <button onClick={handleDownloadMd} className="btn btn-secondary btn-small">
+            Download Markdown
           </button>
         </div>
+      </div>
+
+      <p role="status" className="text-sm text-[var(--color-ink-muted)] mt-3 mb-0 min-h-[1.5em]">{status}</p>
+      {exportError && (
+        <Notice label="Problem" attention role="alert" className="mt-2">
+          <p className="m-0">{exportError}</p>
+        </Notice>
+      )}
+
+      <Notice className="mt-4">
+        <p className="m-0">
+          This assessment does not replace institutional review. The concern level reflects the inherent
+          dual-use characteristics of your research; the preparedness axis reflects the safeguards you
+          have described.
+        </p>
+      </Notice>
+
+      <div className="mt-8">
+        <button onClick={onBack} className="btn btn-secondary">Back to safeguards</button>
       </div>
     </section>
   )

@@ -1,4 +1,5 @@
 import type { SafeguardResponses } from '@/types/assessment'
+import { CheckRow, Notice, PageHeading } from '@/components/ui'
 
 const OVERSIGHT_OPTIONS = [
   { id: 'biosafety', label: 'Institutional biosafety committee review' },
@@ -54,105 +55,65 @@ export function SafeguardsPage({ safeguards, onUpdate, onNext, onBack }: Safegua
   const noOversight = safeguards.oversight.includes('none') || safeguards.oversight.includes('unsure')
 
   return (
-    <section className="min-h-screen flex flex-col items-center px-6 pt-20 pb-16">
-      <div className="max-w-[720px] w-full">
-        <h1 className="font-[family-name:var(--font-display)] text-3xl mb-3">
-          Existing Safeguards
-        </h1>
-        <p className="text-[var(--color-ink-muted)] mb-8">
-          Tell us what institutional oversight and risk management measures are already in place.
-          This helps us tailor the output — acknowledging what you've done rather than suggesting you start from scratch.
-        </p>
+    <section className="page">
+      <PageHeading>Existing safeguards</PageHeading>
+      <p className="lead mb-8">
+        Tell us what institutional oversight and risk management measures are already in place.
+        This helps us tailor the output — acknowledging what you've done rather than suggesting you start from scratch.
+      </p>
 
-        {/* Oversight */}
-        <div className="mb-10">
-          <h3 className="text-sm font-semibold tracking-wide mb-4">
+      <div className="q-block">
+        <fieldset>
+          <legend className="question-legend">
             What institutional oversight or safeguards currently apply to your research?
-          </h3>
+          </legend>
           <div className="flex flex-col gap-1">
-            {OVERSIGHT_OPTIONS.map(opt => {
-              const selected = safeguards.oversight.includes(opt.id)
-              return (
-                <button
-                  key={opt.id}
-                  role="checkbox"
-                  aria-checked={selected}
-                  onClick={() => toggleOversight(opt.id)}
-                  className={`flex items-start gap-3 w-full text-left px-3 py-2.5 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)] focus:ring-offset-1 ${
-                    selected ? 'bg-[var(--color-accent-light)]' : 'hover:bg-[var(--color-surface-warm)]'
-                  }`}
-                >
-                  <span aria-hidden="true" className={`w-5 h-5 rounded-[5px] border-2 flex items-center justify-center shrink-0 mt-0.5 transition-all ${
-                    selected
-                      ? 'bg-[var(--color-accent)] border-[var(--color-accent)]'
-                      : 'border-[var(--color-border-strong)] bg-[var(--color-surface-card)]'
-                  }`}>
-                    {selected && (
-                      <svg width="12" height="12" viewBox="0 0 12 12" fill="none" className="text-white">
-                        <path d="M2.5 6L5 8.5L9.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                      </svg>
-                    )}
-                  </span>
-                  <span className="text-[0.95rem] leading-relaxed">{opt.label}</span>
-                </button>
-              )
-            })}
+            {OVERSIGHT_OPTIONS.map(opt => (
+              <CheckRow
+                key={opt.id}
+                id={`oversight-${opt.id}`}
+                checked={safeguards.oversight.includes(opt.id)}
+                onChange={() => toggleOversight(opt.id)}
+              >
+                {opt.label}
+              </CheckRow>
+            ))}
           </div>
+        </fieldset>
 
+        <div aria-live="polite">
           {noOversight && (
-            <div className="mt-4 p-4 bg-[var(--color-tier-moderate-bg)] border border-[var(--color-tier-moderate)] border-opacity-30 rounded-lg">
-              <p className="text-sm text-[var(--color-ink-muted)] leading-relaxed">
+            <Notice className="mt-4">
+              <p>
                 Consider contacting your institution's research governance office to understand what oversight
                 may apply to your work. This is especially important given the activity areas you've identified.
               </p>
-            </div>
+            </Notice>
           )}
         </div>
+      </div>
 
-        {/* Mitigation steps */}
-        <div className="mb-10">
-          <h3 className="text-sm font-semibold tracking-wide mb-4">
-            Have you already taken any of the following steps?
-          </h3>
+      <div className="q-block">
+        <fieldset>
+          <legend className="question-legend">Have you already taken any of the following steps?</legend>
           <div className="flex flex-col gap-1">
-            {MITIGATION_OPTIONS.map(opt => {
-              const selected = safeguards.mitigationSteps.includes(opt.id)
-              return (
-                <button
-                  key={opt.id}
-                  role="checkbox"
-                  aria-checked={selected}
-                  onClick={() => toggleMitigation(opt.id)}
-                  className={`flex items-start gap-3 w-full text-left px-3 py-2.5 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)] focus:ring-offset-1 ${
-                    selected ? 'bg-[var(--color-accent-light)]' : 'hover:bg-[var(--color-surface-warm)]'
-                  }`}
-                >
-                  <span aria-hidden="true" className={`w-5 h-5 rounded-[5px] border-2 flex items-center justify-center shrink-0 mt-0.5 transition-all ${
-                    selected
-                      ? 'bg-[var(--color-accent)] border-[var(--color-accent)]'
-                      : 'border-[var(--color-border-strong)] bg-[var(--color-surface-card)]'
-                  }`}>
-                    {selected && (
-                      <svg width="12" height="12" viewBox="0 0 12 12" fill="none" className="text-white">
-                        <path d="M2.5 6L5 8.5L9.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                      </svg>
-                    )}
-                  </span>
-                  <span className="text-[0.95rem] leading-relaxed">{opt.label}</span>
-                </button>
-              )
-            })}
+            {MITIGATION_OPTIONS.map(opt => (
+              <CheckRow
+                key={opt.id}
+                id={`mitigation-${opt.id}`}
+                checked={safeguards.mitigationSteps.includes(opt.id)}
+                onChange={() => toggleMitigation(opt.id)}
+              >
+                {opt.label}
+              </CheckRow>
+            ))}
           </div>
-        </div>
+        </fieldset>
+      </div>
 
-        <div className="flex gap-4 mt-8">
-          <button onClick={onBack} className="px-6 py-3 rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-surface-card)] font-semibold text-sm hover:bg-[var(--color-surface-warm)] transition-colors">
-            &larr; Back
-          </button>
-          <button onClick={onNext} className="px-6 py-3 rounded-lg bg-[var(--color-ink)] text-[var(--color-surface)] font-semibold text-sm hover:-translate-y-px hover:shadow-lg transition-all">
-            See results &rarr;
-          </button>
-        </div>
+      <div className="flex flex-wrap gap-3 mt-4">
+        <button onClick={onBack} className="btn btn-secondary">Back</button>
+        <button onClick={onNext} className="btn btn-primary">See results</button>
       </div>
     </section>
   )
