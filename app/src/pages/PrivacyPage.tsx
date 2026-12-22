@@ -19,7 +19,7 @@ export function PrivacyPage({ onBack }: PrivacyPageProps) {
             <p className="font-semibold text-[var(--color-tier-low)] mb-2">Your research content never leaves your device.</p>
             <p className="m-0">
               In standard mode, the tool runs entirely in your browser. Your questionnaire
-              answers are processed locally. No data is sent to any server. No AI is used.
+              answers are processed locally. Nothing you enter is sent to any server. No AI is used.
               When you close the tab, everything is gone.
             </p>
           </div>
@@ -42,13 +42,14 @@ export function PrivacyPage({ onBack }: PrivacyPageProps) {
             <li>Your text is sent to the{' '}
               <a href="https://docs.anthropic.com/en/docs/about-claude/models" target="_blank" rel="noopener noreferrer" className="text-[var(--color-accent)] hover:underline">Anthropic API</a>{' '}
               (Claude Haiku) for classification and entity extraction</li>
-            <li>The API returns structured data (categories, organisms, chemicals, risk levels) — not generated text</li>
-            <li>The structured data is used to populate your assessment, then discarded</li>
+            <li>The API returns choices from the tool's own fixed lists of categories and risk levels, plus, in Express mode, one sentence explaining the choice</li>
+            <li>Those choices are shown to you on the page for you to review, and are gone when you close the tab</li>
           </ul>
 
           <h3 className="font-semibold text-[var(--color-ink)] mt-4">What is NOT done with your text</h3>
           <ul className="list-disc ml-6 space-y-1">
-            <li><strong>Not stored</strong> — your text is not retained on our server or by Anthropic after processing</li>
+            <li><strong>Not stored by us</strong> — our server passes your text on and does not keep it</li>
+            <li><strong>Deleted by Anthropic within 30 days</strong> — under its standard terms Anthropic automatically deletes API inputs and outputs within 30 days, unless it has to keep them longer to enforce its usage policy or comply with the law (<a href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data" target="_blank" rel="noopener noreferrer" className="text-[var(--color-accent)] underline">Anthropic: how long API data is stored</a>). If your text is something you could not share on those terms, use Standard mode</li>
             <li><strong>Not used for training</strong> — Anthropic's API terms explicitly state that customer data submitted via the API is not used to train their models (<a href="https://www.anthropic.com/policies/privacy" target="_blank" rel="noopener noreferrer" className="text-[var(--color-accent)] hover:underline">Anthropic Privacy Policy</a>)</li>
             <li><strong>Not logged</strong> — our server does not log request bodies</li>
             <li><strong>Not shared</strong> — your text is not shared with any third party other than Anthropic for processing</li>
@@ -61,17 +62,10 @@ export function PrivacyPage({ onBack }: PrivacyPageProps) {
             are permanently gone unless you have downloaded them.
           </p>
 
-          <h2 className="font-[family-name:var(--font-display)] text-2xl text-[var(--color-ink)] mt-8">Anonymous feedback</h2>
-          <p>
-            If you choose to answer the feedback question at the end of the assessment ("Did this
-            surface anything you hadn't considered?"), only your yes/no answer is recorded — no
-            information about your research, your assessment, or your identity.
-          </p>
-
           <h2 className="font-[family-name:var(--font-display)] text-2xl text-[var(--color-ink)] mt-8">No accounts, no tracking</h2>
           <p>
             RRI STEER does not require user accounts, does not use cookies for tracking, and
-            does not collect analytics beyond the optional feedback question. The only local storage
+            does not collect analytics. The only local storage
             used is your day/night mode preference.
           </p>
         </div>

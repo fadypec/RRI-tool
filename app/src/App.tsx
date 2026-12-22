@@ -12,7 +12,6 @@ import { ResultsPage } from '@/pages/ResultsPage'
 import { AboutPage } from '@/pages/AboutPage'
 import { PrivacyPage } from '@/pages/PrivacyPage'
 import { ExpressPage } from '@/pages/ExpressPage'
-import type { DomainBranch } from '@/types/assessment'
 import './index.css'
 
 export default function App() {
@@ -74,7 +73,6 @@ export default function App() {
           <ResearchProfilePage
             selectedCategories={assessment.selectedCategories}
             onToggleCategory={assessment.toggleCategory}
-            onUpdateBranches={assessment.updateActiveBranches}
             onNext={assessment.nextStep}
             onBack={assessment.prevStep}
           />
@@ -82,31 +80,29 @@ export default function App() {
 
         {!overlayPage && assessment.currentStep === 'research-profile' && assessment.mode === 'express' && (
           <ExpressPage
-            onComplete={(cats: string[], branches: DomainBranch[]) => {
-              // Set categories and branches from express analysis, then skip to deep-dive
-              for (const cat of cats) {
-                if (!assessment.selectedCategories.includes(cat)) {
-                  assessment.toggleCategory(cat)
-                }
-              }
-              assessment.updateActiveBranches(branches)
-              // Replace selected categories wholesale
-              // Use a small hack: clear and re-set
-              assessment.setSelectedCategories(cats)
+            express={assessment.express}
+            onUpdate={assessment.updateExpress}
+            onComplete={(categoryIds: string[]) => {
+              assessment.replaceCategories(categoryIds)
               assessment.nextStep()
             }}
+            onUseQuestionnaire={() => assessment.setMode('naive')}
+            onNavigatePrivacy={() => setOverlayPage('privacy')}
             onBack={assessment.prevStep}
           />
         )}
 
         {!overlayPage && assessment.currentStep === 'deep-dive' && (
           <DeepDivePage
-            activeBranches={assessment.activeBranches}
-            selectedCategories={assessment.selectedCategories}
-            onComplete={(concerns) => {
-              assessment.setConcerns(concerns)
-              assessment.nextStep()
-            }}
+            activeDomains={assessment.activeDomains}
+            answers={assessment.answers}
+            followUpAnswers={assessment.followUpAnswers}
+            activeDomainIndex={assessment.activeDomainIndex}
+            unanswered={assessment.unanswered}
+            onAnswer={assessment.setAnswer}
+            onFollowUpAnswer={assessment.setFollowUpAnswer}
+            onSetDomainIndex={assessment.setActiveDomainIndex}
+            onNext={assessment.nextStep}
             onBack={assessment.prevStep}
           />
         )}
@@ -115,7 +111,10 @@ export default function App() {
           <ReflectionPage
             activeBranches={assessment.activeBranches}
             mode={assessment.mode}
+            reflection={assessment.reflection}
+            onUpdate={assessment.updateReflection}
             onSetMode={assessment.setMode}
+            onNavigatePrivacy={() => setOverlayPage('privacy')}
             onNext={assessment.nextStep}
             onBack={assessment.prevStep}
           />
@@ -133,6 +132,7 @@ export default function App() {
         {!overlayPage && assessment.currentStep === 'results' && (
           <ResultsPage
             concerns={assessment.concerns}
+            unansweredCount={assessment.unanswered.length}
             safeguards={assessment.safeguards}
             funder={assessment.funder}
             selectedCategories={assessment.selectedCategories}

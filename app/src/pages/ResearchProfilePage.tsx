@@ -1,11 +1,9 @@
-import { useCallback, useState } from 'react'
-import type { DomainBranch } from '@/types/assessment'
+import { useState } from 'react'
 import categories from '@/data/questions/phase2_categories.json'
 
 interface ResearchProfilePageProps {
   selectedCategories: string[]
   onToggleCategory: (id: string) => void
-  onUpdateBranches: (branches: DomainBranch[]) => void
   onNext: () => void
   onBack: () => void
 }
@@ -13,32 +11,12 @@ interface ResearchProfilePageProps {
 export function ResearchProfilePage({
   selectedCategories,
   onToggleCategory,
-  onUpdateBranches,
   onNext,
   onBack,
 }: ResearchProfilePageProps) {
   const [openHelp, setOpenHelp] = useState<string | null>(null)
 
-  const handleToggle = useCallback((itemId: string) => {
-    onToggleCategory(itemId)
-
-    // Recompute active branches from the updated selection
-    const newSelected = selectedCategories.includes(itemId)
-      ? selectedCategories.filter(id => id !== itemId)
-      : [...selectedCategories, itemId]
-
-    const allTriggers = new Set<DomainBranch>()
-    for (const group of categories) {
-      for (const item of group.items) {
-        if (newSelected.includes(item.id)) {
-          for (const t of item.triggers) {
-            allTriggers.add(t as DomainBranch)
-          }
-        }
-      }
-    }
-    onUpdateBranches(Array.from(allTriggers))
-  }, [selectedCategories, onToggleCategory, onUpdateBranches])
+  const handleToggle = onToggleCategory
 
   return (
     <section className="min-h-screen flex flex-col items-center px-6 pt-20 pb-16">

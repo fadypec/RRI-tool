@@ -82,7 +82,7 @@ export function WelcomePage({ mode, onSetMode, onNext, onNavigatePrivacy }: Welc
             </span>
             <div className="font-[family-name:var(--font-display)] text-xl mb-1">Augmented</div>
             <p className="text-sm text-[var(--color-ink-muted)] leading-relaxed m-0">
-              Questionnaire with AI-assisted text analysis. Your text is processed but never stored.{' '}
+              The same questionnaire, plus an optional AI check of your own misuse concerns. Text you choose to submit is sent to Anthropic for that check; our server does not keep it.{' '}
               <button onClick={(e) => { e.stopPropagation(); onNavigatePrivacy() }} className="text-[var(--color-accent)] font-medium cursor-pointer hover:underline bg-transparent border-none p-0 inline">Privacy details &rarr;</button>
             </p>
           </button>

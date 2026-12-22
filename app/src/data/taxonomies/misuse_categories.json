@@ -1,0 +1,42 @@
+[
+  {
+    "id": "biological_weapons",
+    "label": "Biological misuse",
+    "prompt": "Could the organisms, sequences or methods in your work help someone cause disease deliberately, in people, animals or plants?"
+  },
+  {
+    "id": "chemical_weapons",
+    "label": "Chemical misuse",
+    "prompt": "Could the compounds, precursors or synthesis routes in your work help someone make a toxic or otherwise harmful chemical?"
+  },
+  {
+    "id": "information_hazard",
+    "label": "Information hazard",
+    "prompt": "Could publishing your methods or results in full give someone a set of instructions they should not have? Would restricted detail or controlled access be appropriate for any part?"
+  },
+  {
+    "id": "surveillance_misuse",
+    "label": "Surveillance or repression",
+    "prompt": "Could your technology or data be used to track, identify or control people without their consent?"
+  },
+  {
+    "id": "military_application",
+    "label": "Military or weapons application",
+    "prompt": "Could your results be adapted for weapons, targeting or other military use, including by a partner or end user outside the UK?"
+  },
+  {
+    "id": "barrier_lowering",
+    "label": "Lowering barriers to harm",
+    "prompt": "Does your work make something harmful quicker, cheaper or possible with less skill than before, even if the harm itself is already possible?"
+  },
+  {
+    "id": "environmental_harm",
+    "label": "Accidental or environmental harm",
+    "prompt": "Could your work cause harm without anyone intending it, for example through accidental release, persistence in the environment or unintended effects when applied?"
+  },
+  {
+    "id": "other",
+    "label": "Other misuse",
+    "prompt": "Is there a way your work could be misused that the categories above do not capture? If so, note it for discussion with your institution."
+  }
+]

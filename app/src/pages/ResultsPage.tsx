@@ -1,13 +1,14 @@
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { AssessmentGrid } from '@/components/AssessmentGrid'
 import { assembleTemplate, countWords, generateMarkdown } from '@/lib/templateAssembly'
-import { computeConcernLevel, computePreparedness, CELL_FRAMING } from '@/lib/scoring'
+import { computeConcernLevel, computePreparedness, CELL_FRAMING, GRID_LABELS } from '@/lib/scoring'
+import { downloadPdf } from '@/lib/pdfExport'
 import type { AssessmentResult, Concern, SafeguardResponses, Theme } from '@/types/assessment'
-import jsPDF from 'jspdf'
-import html2canvas from 'html2canvas'
 
 interface ResultsPageProps {
   concerns: Concern[]
+  /** Questions that still have no answer; a result is only shown when this is 0 */
+  unansweredCount: number
   safeguards: SafeguardResponses
   funder: string | undefined
   selectedCategories: string[]
@@ -16,10 +17,10 @@ interface ResultsPageProps {
   onBack: () => void
 }
 
-export function ResultsPage({ concerns, safeguards, funder, selectedCategories, activeBranches, theme, onBack }: ResultsPageProps) {
-  const [feedbackGiven, setFeedbackGiven] = useState<boolean | null>(null)
+export function ResultsPage({ concerns, unansweredCount, safeguards, funder, selectedCategories, activeBranches, theme, onBack }: ResultsPageProps) {
   const [pdfLoading, setPdfLoading] = useState(false)
-  const printRef = useRef<HTMLDivElement>(null)
+  const [status, setStatus] = useState('')
+  const [exportError, setExportError] = useState('')
 
   const concernLevel = computeConcernLevel(concerns)
   const preparedness = computePreparedness(safeguards)
@@ -49,42 +50,35 @@ export function ResultsPage({ concerns, safeguards, funder, selectedCategories, 
   }
 
   const handleDownloadPdf = async () => {
-    if (!printRef.current) return
     setPdfLoading(true)
+    setExportError('')
+    setStatus('Preparing your PDF…')
     try {
-      const canvas = await html2canvas(printRef.current, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: getComputedStyle(document.documentElement).getPropertyValue('--color-surface').trim() || '#faf9f6',
-      })
-      const imgData = canvas.toDataURL('image/png')
-      const pdf = new jsPDF('p', 'mm', 'a4')
-      const pageWidth = pdf.internal.pageSize.getWidth()
-      const pageHeight = pdf.internal.pageSize.getHeight()
-      const imgWidth = pageWidth - 20
-      const imgHeight = (canvas.height * imgWidth) / canvas.width
-
-      let yOffset = 10
-      let remainingHeight = imgHeight
-
-      // Multi-page support
-      while (remainingHeight > 0) {
-        if (yOffset > 10) pdf.addPage()
-        pdf.addImage(imgData, 'PNG', 10, yOffset - (imgHeight - remainingHeight), imgWidth, imgHeight)
-        remainingHeight -= (pageHeight - 20)
-        yOffset = 10
-      }
-
-      pdf.save(`rri-steer-assessment-${new Date().toISOString().slice(0, 10)}.pdf`)
-    } catch (err) {
-      console.error('PDF generation failed:', err)
+      await downloadPdf(
+        result,
+        GRID_LABELS[concernLevel]?.[preparedness] ?? '',
+        framing,
+        templateText,
+        `rri-steer-assessment-${new Date().toISOString().slice(0, 10)}.pdf`,
+      )
+      setStatus('PDF downloaded.')
+    } catch {
+      setStatus('')
+      setExportError('The PDF could not be created. Use "Download Markdown" or copy the draft text instead: your results are still on this page.')
     } finally {
       setPdfLoading(false)
     }
   }
 
-  const handleCopyTemplate = () => {
-    navigator.clipboard.writeText(templateText)
+  const handleCopyTemplate = async () => {
+    setExportError('')
+    try {
+      await navigator.clipboard.writeText(templateText)
+      setStatus('Draft text copied to the clipboard.')
+    } catch {
+      setStatus('')
+      setExportError('The text could not be copied automatically. Select the draft text below and copy it by hand.')
+    }
   }
 
   const signalColors: Record<string, { bg: string; text: string; border: string }> = {
@@ -105,9 +99,29 @@ export function ResultsPage({ concerns, safeguards, funder, selectedCategories, 
     },
   }
 
+  if (unansweredCount > 0) {
+    // The question pages do not let anyone through with gaps, so this is a
+    // safety net: never show a result worked out from missing answers.
+    return (
+      <section className="min-h-screen flex flex-col items-center px-6 pt-20 pb-16">
+        <div className="max-w-[720px] w-full">
+          <h1 className="font-[family-name:var(--font-display)] text-3xl mb-3">Your assessment is not complete</h1>
+          <p className="text-[var(--color-ink-muted)] mb-8">
+            {unansweredCount === 1 ? '1 question has' : `${unansweredCount} questions have`} no answer yet, so a
+            result cannot be shown. Go back to the question pages and answer {unansweredCount === 1 ? 'it' : 'them'}:
+            &ldquo;Unsure&rdquo; is a valid answer.
+          </p>
+          <button onClick={onBack} className="px-6 py-3 rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-surface-card)] font-semibold text-sm">
+            &larr; Back
+          </button>
+        </div>
+      </section>
+    )
+  }
+
   return (
     <section className="min-h-screen flex flex-col items-center px-6 pt-20 pb-16">
-      <div className="max-w-[720px] w-full" ref={printRef}>
+      <div className="max-w-[720px] w-full">
         {/* Header */}
         <div className="text-center mb-10">
           <h1 className="font-[family-name:var(--font-display)] text-3xl mb-2">Your Assessment</h1>
@@ -219,7 +233,7 @@ export function ResultsPage({ concerns, safeguards, funder, selectedCategories, 
               className="px-4 py-2 rounded-lg text-sm font-medium hover:-translate-y-px transition-all"
               style={{ background: 'rgba(255,255,255,0.1)', color: '#fff', border: '1px solid rgba(255,255,255,0.15)' }}
             >
-              {pdfLoading ? 'Generating...' : 'Download PDF'}
+              {pdfLoading ? 'Preparing…' : 'Download PDF'}
             </button>
             <button
               onClick={handleDownloadMd}
@@ -231,6 +245,13 @@ export function ResultsPage({ concerns, safeguards, funder, selectedCategories, 
           </div>
         </div>
 
+        <p role="status" className="text-sm text-[var(--color-ink-muted)] mt-3 mb-0 min-h-[1.5em]">{status}</p>
+        {exportError && (
+          <div role="alert" className="p-4 bg-[var(--color-tier-significant-bg)] border border-[var(--color-tier-significant)] rounded-lg mt-2">
+            <p className="text-sm text-[var(--color-ink)] m-0">{exportError}</p>
+          </div>
+        )}
+
         {/* Disclaimer */}
         <div className="flex gap-4 p-5 rounded-xl border-l-[3px] border-[var(--color-ink-light)] mt-4 bg-[var(--color-surface-card)] border border-[var(--color-border)]">
           <span className="text-lg shrink-0">&#9432;</span>
@@ -239,23 +260,6 @@ export function ResultsPage({ concerns, safeguards, funder, selectedCategories, 
             dual-use characteristics of your research; the preparedness axis reflects the safeguards you
             have described.
           </p>
-        </div>
-
-        {/* Feedback */}
-        <div className="bg-[var(--color-surface-card)] border border-[var(--color-border)] rounded-xl p-6 mt-8 text-center">
-          <h3 className="text-sm font-semibold mb-2">Help us improve</h3>
-          <p className="text-xs text-[var(--color-ink-light)] mb-4">Your feedback is anonymous and helps us refine the tool.</p>
-          {feedbackGiven === null ? (
-            <>
-              <p className="text-sm mb-4">Did this assessment surface anything you hadn't previously considered?</p>
-              <div role="radiogroup" aria-label="Feedback" className="flex gap-3 justify-center">
-                <button role="radio" aria-checked={feedbackGiven === true} onClick={() => setFeedbackGiven(true)} className="px-6 py-2 rounded-lg text-sm font-medium border border-[var(--color-border-strong)] bg-[var(--color-surface-card)] hover:bg-[var(--color-surface-warm)] transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)] focus:ring-offset-1">Yes</button>
-                <button role="radio" aria-checked={feedbackGiven === false} onClick={() => setFeedbackGiven(false)} className="px-6 py-2 rounded-lg text-sm font-medium border border-[var(--color-border-strong)] bg-[var(--color-surface-card)] hover:bg-[var(--color-surface-warm)] transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)] focus:ring-offset-1">No</button>
-              </div>
-            </>
-          ) : (
-            <p className="text-sm text-[var(--color-tier-low)]">Thank you for your feedback.</p>
-          )}
         </div>
 
         {/* Back button */}

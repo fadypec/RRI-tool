@@ -1,87 +1,43 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { DeepDiveQuestion } from '@/components/DeepDiveQuestion'
-import type { DomainBranch as DomainBranchType, Concern, SignalLevel } from '@/types/assessment'
-
-import biologicalData from '@/data/questions/phase3_biological.json'
-import synbioData from '@/data/questions/phase3_synbio.json'
-import chemicalData from '@/data/questions/phase3_chemical.json'
-import technologyData from '@/data/questions/phase3_technology.json'
-import infohazardData from '@/data/questions/phase3_infohazard.json'
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type DomainData = { id: string; title: string; description: string; questions: any[] }
-
-const DOMAIN_DATA: Record<string, DomainData> = {
-  biological: biologicalData,
-  synbio: synbioData,
-  chemical: chemicalData,
-  technology: technologyData,
-  'info-hazard': infohazardData,
-}
-
-/** Map from category IDs to which specific questions they should show */
-const CATEGORY_TO_QUESTIONS: Record<string, string[]> = {
-  // Bio categories → biological domain questions
-  'bio-agents': ['bio-organism-hazard', 'bio-australia-group', 'bio-method-transfer', 'bio-protocol-hazard'],
-  'bio-pathogen': ['bio-organism-hazard', 'bio-australia-group', 'bio-gof-categories', 'bio-method-transfer', 'bio-protocol-hazard'],
-  'bio-gof': ['bio-organism-hazard', 'bio-gof-categories', 'bio-method-transfer', 'bio-protocol-hazard'],
-  'bio-tissue': ['bio-organism-hazard'],
-  // Synbio categories
-  'bio-gm': ['synbio-capability', 'synbio-gof-overlap', 'synbio-denovo', 'synbio-pathogen-transfer'],
-  'bio-denovo': ['synbio-capability', 'synbio-denovo', 'synbio-pathogen-transfer'],
-  // Chemical categories
-  'chem-synthesis': ['chem-controlled-lists', 'chem-intermediates', 'chem-route-adapt', 'chem-novel-toxicity'],
-  'chem-precursors': ['chem-controlled-lists', 'chem-intermediates'],
-  'chem-toxic': ['chem-controlled-lists', 'chem-novel-toxicity'],
-  'chem-dispersal': ['chem-dispersal'],
-  'chem-explosives': ['chem-controlled-lists', 'chem-novel-toxicity'],
-  // Tech categories → specific tech questions
-  'tech-ai': ['tech-weapons', 'tech-ai-misuse'],
-  'tech-robotics': ['tech-weapons', 'tech-robotics'],
-  'tech-dualuse-equip': ['tech-wassenaar', 'tech-weapons'],
-  'tech-nuclear': ['tech-wassenaar', 'tech-weapons'],
-  'tech-materials': ['tech-wassenaar', 'tech-materials'],
-  'tech-quantum': ['tech-quantum'],
-  'tech-surveillance': ['tech-weapons', 'tech-surveillance'],
-  'tech-cyber': ['tech-cyber'],
-  'tech-info-hazard': ['info-roadmap', 'info-barrier', 'info-restricted-pub'],
-  // Cross-cutting
-  'cross-intl': ['tech-wassenaar'],
-  'cross-military': ['tech-weapons'],
-  'cross-publication': ['info-roadmap', 'info-barrier', 'info-restricted-pub'],
-}
+import { isUnanswered } from '@/lib/concerns'
+import type { Answer, Answers, DomainData, FollowUpAnswers } from '@/lib/concerns'
 
 interface DeepDivePageProps {
-  activeBranches: DomainBranchType[]
-  selectedCategories: string[]
-  onComplete: (concerns: Concern[]) => void
+  activeDomains: DomainData[]
+  answers: Answers
+  followUpAnswers: FollowUpAnswers
+  activeDomainIndex: number
+  /** Every question, on any page, that still needs an answer */
+  unanswered: { domainId: string; questionId: string }[]
+  onAnswer: (questionId: string, answer: Answer) => void
+  onFollowUpAnswer: (questionId: string, answer: string) => void
+  onSetDomainIndex: (index: number) => void
+  onNext: () => void
   onBack: () => void
 }
 
-export function DeepDivePage({ activeBranches, selectedCategories, onComplete, onBack }: DeepDivePageProps) {
-  const [answers, setAnswers] = useState<Record<string, string | string[]>>({})
-  const [followUpAnswers, setFollowUpAnswers] = useState<Record<string, string>>({})
-  const [activeDomainIndex, setActiveDomainIndex] = useState(0)
+export function DeepDivePage({
+  activeDomains,
+  answers,
+  followUpAnswers,
+  activeDomainIndex,
+  unanswered,
+  onAnswer,
+  onFollowUpAnswer,
+  onSetDomainIndex,
+  onNext,
+  onBack,
+}: DeepDivePageProps) {
+  // Set once the researcher has tried to move on, so that missing answers are
+  // pointed out only after they have had the chance to give them.
+  const [showMissing, setShowMissing] = useState(false)
+  const missingRef = useRef<HTMLDivElement>(null)
+  const [focusMissing, setFocusMissing] = useState(0)
 
-  // Build the set of question IDs that should be shown, based on selected categories
-  const activeQuestionIds = new Set<string>()
-  for (const cat of selectedCategories) {
-    const questionIds = CATEGORY_TO_QUESTIONS[cat]
-    if (questionIds) {
-      for (const qId of questionIds) activeQuestionIds.add(qId)
-    }
-  }
-
-  const activeDomains = activeBranches
-    .map(b => {
-      const data = DOMAIN_DATA[b]
-      if (!data) return null
-      // Filter questions to only those relevant to selected categories
-      const filteredQuestions = data.questions.filter((q: { id: string }) => activeQuestionIds.has(q.id))
-      if (filteredQuestions.length === 0) return null
-      return { ...data, questions: filteredQuestions }
-    })
-    .filter(Boolean) as DomainData[]
+  useEffect(() => {
+    if (focusMissing > 0) missingRef.current?.focus()
+  }, [focusMissing])
 
   if (activeDomains.length === 0) {
     // No domains active — skip to reflection
@@ -97,7 +53,7 @@ export function DeepDivePage({ activeBranches, selectedCategories, onComplete, o
             <button onClick={onBack} className="px-6 py-3 rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-surface-card)] font-semibold text-sm">
               &larr; Back
             </button>
-            <button onClick={() => onComplete([])} className="px-6 py-3 rounded-lg bg-[var(--color-ink)] text-[var(--color-surface)] font-semibold text-sm">
+            <button onClick={onNext} className="px-6 py-3 rounded-lg bg-[var(--color-ink)] text-[var(--color-surface)] font-semibold text-sm">
               Continue to reflection &rarr;
             </button>
           </div>
@@ -106,97 +62,43 @@ export function DeepDivePage({ activeBranches, selectedCategories, onComplete, o
     )
   }
 
-  const currentDomain = activeDomains[activeDomainIndex]
-  const isLastDomain = activeDomainIndex === activeDomains.length - 1
+  const domainIndex = Math.min(activeDomainIndex, activeDomains.length - 1)
+  const currentDomain = activeDomains[domainIndex]
+  const isLastDomain = domainIndex === activeDomains.length - 1
+  const missingHere = unanswered.filter(u => u.domainId === currentDomain.id)
 
-  const handleAnswer = (questionId: string, answer: string | string[]) => {
-    setAnswers(prev => ({ ...prev, [questionId]: answer }))
-  }
-
-  const handleFollowUpAnswer = (questionId: string, answer: string) => {
-    setFollowUpAnswers(prev => ({ ...prev, [questionId]: answer }))
+  const pointOutMissing = () => {
+    setShowMissing(true)
+    setFocusMissing(n => n + 1)
   }
 
   const handleNextDomain = () => {
-    if (isLastDomain) {
-      // Compute concerns from all answers
-      const concerns = computeConcerns()
-      onComplete(concerns)
-    } else {
-      setActiveDomainIndex(prev => prev + 1)
+    if (missingHere.length > 0) {
+      pointOutMissing()
+      return
     }
+    if (!isLastDomain) {
+      setShowMissing(false)
+      onSetDomainIndex(domainIndex + 1)
+      return
+    }
+    // Last page: every page must be complete before a result is worked out.
+    if (unanswered.length > 0) {
+      const firstIncomplete = activeDomains.findIndex(d => d.id === unanswered[0].domainId)
+      if (firstIncomplete >= 0) onSetDomainIndex(firstIncomplete)
+      pointOutMissing()
+      return
+    }
+    onNext()
   }
 
   const handlePrevDomain = () => {
-    if (activeDomainIndex > 0) {
-      setActiveDomainIndex(prev => prev - 1)
+    if (domainIndex > 0) {
+      setShowMissing(false)
+      onSetDomainIndex(domainIndex - 1)
     } else {
       onBack()
     }
-  }
-
-  const computeConcerns = (): Concern[] => {
-    const concerns: Concern[] = []
-    const seenIds = new Set<string>()
-
-    for (const domain of activeDomains) {
-      for (const question of domain.questions) {
-        const answer = answers[question.id]
-        if (!answer) continue
-
-        for (const rule of question.signals) {
-          let matches = false
-          if (rule.when === 'any-selected' && Array.isArray(answer) && answer.length > 0) {
-            matches = !answer.every((a: string) => a.endsWith('-none') || a.endsWith('-no') || a.endsWith('-na'))
-          } else if (typeof answer === 'string' && answer === rule.when) {
-            matches = true
-          } else if (Array.isArray(answer) && answer.includes(rule.when)) {
-            matches = true
-          }
-
-          if (matches && !seenIds.has(rule.concernId)) {
-            seenIds.add(rule.concernId)
-            // Determine source: "unsure" answers → uncertain, everything else → affirmative
-            const isUnsure = (typeof answer === 'string' && answer === 'unsure') ||
-              rule.when === 'unsure' ||
-              rule.concernId.endsWith('-unsure')
-            concerns.push({
-              id: rule.concernId,
-              signal: rule.signal as SignalLevel,
-              title: rule.concernTitle,
-              description: rule.concernDescription,
-              templateBlocks: rule.templateBlocks,
-              source: isUnsure ? 'uncertain' : 'affirmative',
-            })
-          }
-        }
-
-        // Check follow-up signals
-        if (question.followUp?.signals && followUpAnswers[question.id]) {
-          for (const rule of question.followUp.signals) {
-            if (followUpAnswers[question.id] === rule.when && !seenIds.has(rule.concernId)) {
-              seenIds.add(rule.concernId)
-              const isUnsure = followUpAnswers[question.id] === 'unsure' ||
-                rule.concernId.endsWith('-unsure')
-              concerns.push({
-                id: rule.concernId,
-                signal: rule.signal as SignalLevel,
-                title: rule.concernTitle,
-                description: rule.concernDescription,
-                templateBlocks: rule.templateBlocks,
-                source: isUnsure ? 'uncertain' : 'affirmative',
-              })
-            }
-          }
-        }
-      }
-    }
-
-    // Sort: significant first, then moderate, then note
-    const order: Record<string, number> = { significant: 0, moderate: 1, note: 2, none: 3 }
-    concerns.sort((a, b) => (order[a.signal] ?? 3) - (order[b.signal] ?? 3))
-
-    return concerns
   }
 
   return (
@@ -208,11 +110,11 @@ export function DeepDivePage({ activeBranches, selectedCategories, onComplete, o
             {activeDomains.map((d, i) => (
               <button
                 key={d.id}
-                onClick={() => setActiveDomainIndex(i)}
+                onClick={() => { setShowMissing(false); onSetDomainIndex(i) }}
                 className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
-                  i === activeDomainIndex
+                  i === domainIndex
                     ? 'bg-[var(--color-accent)] text-white'
-                    : i < activeDomainIndex
+                    : i < domainIndex
                     ? 'bg-[var(--color-tier-low-bg)] text-[var(--color-tier-low)]'
                     : 'bg-[var(--color-surface-warm)] text-[var(--color-ink-light)]'
                 }`}
@@ -234,14 +136,32 @@ export function DeepDivePage({ activeBranches, selectedCategories, onComplete, o
             question={question}
             answer={answers[question.id] ?? (question.type === 'multi-select' ? [] : '')}
             followUpAnswer={followUpAnswers[question.id]}
-            onAnswer={handleAnswer}
-            onFollowUpAnswer={handleFollowUpAnswer}
+            needsAnswer={showMissing && isUnanswered(question, answers, followUpAnswers)}
+            onAnswer={onAnswer}
+            onFollowUpAnswer={onFollowUpAnswer}
           />
         ))}
 
+        {showMissing && missingHere.length > 0 && (
+          <div
+            ref={missingRef}
+            tabIndex={-1}
+            role="alert"
+            className="p-4 bg-[var(--color-tier-moderate-bg)] border border-[var(--color-tier-moderate)] rounded-lg mt-6 text-sm text-[var(--color-ink)]"
+          >
+            <strong>
+              {missingHere.length === 1
+                ? '1 question on this page still needs an answer.'
+                : `${missingHere.length} questions on this page still need an answer.`}
+            </strong>{' '}
+            They are marked above. If you do not know, choose &ldquo;Unsure&rdquo;: that is a useful answer, and
+            your result is only worked out once every question has one.
+          </div>
+        )}
+
         <div className="flex gap-4 mt-8">
           <button onClick={handlePrevDomain} className="px-6 py-3 rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-surface-card)] font-semibold text-sm hover:bg-[var(--color-surface-warm)] transition-colors">
-            &larr; {activeDomainIndex > 0 ? 'Previous domain' : 'Back'}
+            &larr; {domainIndex > 0 ? 'Previous domain' : 'Back'}
           </button>
           <button onClick={handleNextDomain} className="px-6 py-3 rounded-lg bg-[var(--color-ink)] text-[var(--color-surface)] font-semibold text-sm hover:-translate-y-px hover:shadow-lg transition-all">
             {isLastDomain ? 'Continue to reflection' : 'Next domain'} &rarr;

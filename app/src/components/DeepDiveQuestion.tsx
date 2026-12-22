@@ -1,34 +1,17 @@
 import { useState } from 'react'
-
-interface QuestionOption {
-  id: string
-  label: string
-  signal: string
-}
-
-interface QuestionData {
-  id: string
-  text: string
-  helpText?: string
-  type: 'yes-no-unsure' | 'multi-select' | 'free-text'
-  options?: QuestionOption[]
-  followUp?: {
-    condition: string
-    text: string
-    type: string
-    signals?: unknown[]
-  }
-}
+import type { QuestionData } from '@/lib/concerns'
 
 interface Props {
   question: QuestionData
   answer: string | string[]
   followUpAnswer?: string
+  /** Set when the researcher has tried to continue without answering this question */
+  needsAnswer?: boolean
   onAnswer: (questionId: string, answer: string | string[]) => void
   onFollowUpAnswer?: (questionId: string, answer: string) => void
 }
 
-export function DeepDiveQuestion({ question, answer, followUpAnswer, onAnswer, onFollowUpAnswer }: Props) {
+export function DeepDiveQuestion({ question, answer, followUpAnswer, needsAnswer, onAnswer, onFollowUpAnswer }: Props) {
   const [helpOpen, setHelpOpen] = useState(false)
 
   const showFollowUp = question.followUp && (
@@ -39,7 +22,14 @@ export function DeepDiveQuestion({ question, answer, followUpAnswer, onAnswer, o
   )
 
   return (
-    <div className="mb-8 p-5 bg-[var(--color-surface-card)] border border-[var(--color-border)] rounded-xl">
+    <div className={`mb-8 p-5 bg-[var(--color-surface-card)] border rounded-xl ${
+      needsAnswer ? 'border-2 border-[var(--color-tier-moderate)]' : 'border-[var(--color-border)]'
+    }`}>
+      {needsAnswer && (
+        <p className="text-sm font-semibold text-[var(--color-ink)] mb-2">
+          <span aria-hidden="true">&#9888; </span>This question still needs an answer
+        </p>
+      )}
       <div className="flex items-start gap-2 mb-4">
         <p className="text-[0.95rem] font-medium leading-relaxed flex-1">{question.text}</p>
         {question.helpText && (
