@@ -9,11 +9,22 @@ import Anthropic from '@anthropic-ai/sdk'
 const app = express()
 const PORT = process.env.PORT || 3000
 
-// The host (Railway, or a university's reverse proxy) sits one hop in front of
-// this server. Trusting that one hop makes the visitor's own address visible,
-// so the limits below apply per visitor instead of to everyone at once.
-// Set TRUST_PROXY_HOPS=0 if the server is reached directly.
-app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS ?? 1))
+// How many reverse proxies sit in front of this server. The per-visitor limits
+// below need the visitor's own address, which arrives in a header written by
+// the proxy. Trusting that header when there is no proxy would let a visitor
+// forge it, so the safe default is 0 (trust nothing). Railway always puts one
+// proxy in front, so there the default is 1. Anywhere else, set
+// TRUST_PROXY_HOPS to the real number of proxies.
+function trustedProxyHops(): number {
+  const raw = process.env.TRUST_PROXY_HOPS
+  if (raw === undefined || raw === '') return process.env.RAILWAY_ENVIRONMENT ? 1 : 0
+  const hops = Number(raw)
+  if (!Number.isInteger(hops) || hops < 0 || hops > 5) {
+    throw new Error('TRUST_PROXY_HOPS must be a whole number from 0 to 5')
+  }
+  return hops
+}
+app.set('trust proxy', trustedProxyHops())
 
 app.use(express.json({ limit: '50kb' }))
 app.use(helmet())
@@ -30,6 +41,17 @@ const analyzeRateLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Too many requests. Please try again in a minute.' },
+})
+
+// Per visitor: a daily allowance, far below the ceiling for everyone, so that
+// one visitor (or one script) cannot use up the allowance for all the others.
+// A single assessment needs two or three calls. Change it with AI_DAILY_LIMIT_PER_VISITOR.
+const analyzeDailyLimiter = rateLimit({
+  windowMs: 24 * 60 * 60 * 1000,
+  max: Number(process.env.AI_DAILY_LIMIT_PER_VISITOR ?? 40),
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'You have reached the daily limit for the AI-assisted modes. Standard mode is still available.' },
 })
 
 // Across all visitors: a daily ceiling on calls to the paid API, so that a
@@ -51,9 +73,10 @@ function dailyAllowanceLeft(): boolean {
 // ─── Anthropic client ───
 
 // Only created if an API key is present. A stuck call is abandoned after 20
-// seconds and retried once at most, so a slow upstream cannot tie up the server.
+// seconds and is not retried, so a slow upstream cannot tie up the server and
+// every call the server makes is one the limits above have counted.
 const anthropic = process.env.ANTHROPIC_API_KEY
-  ? new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, timeout: 20_000, maxRetries: 1 })
+  ? new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, timeout: 20_000, maxRetries: 0 })
   : null
 
 // The model must support structured outputs and the `effort` setting.
@@ -175,7 +198,7 @@ function cleanResult(task: Task, parsed: unknown): Record<string, unknown> | nul
  *
  * The API key stays server-side. Request bodies are never logged or stored.
  */
-app.post('/api/analyze', analyzeRateLimiter, async (req, res) => {
+app.post('/api/analyze', analyzeRateLimiter, analyzeDailyLimiter, async (req, res) => {
   if (!anthropic) {
     res.status(503).json({
       error: 'AI-assisted modes are not available on this server. Standard mode works without them.',
@@ -252,9 +275,11 @@ app.post('/api/analyze', analyzeRateLimiter, async (req, res) => {
   } catch (err) {
     // Log the kind of failure only: never the request, which holds the researcher's text.
     if (err instanceof Anthropic.RateLimitError) {
+      dailyCount = Math.max(0, dailyCount - 1) // refused upstream, so not billed: give the allowance back
       console.error('Anthropic API: rate limited')
       res.status(503).json({ error: 'The AI service is busy. Please try again in a minute.' })
     } else if (err instanceof Anthropic.APIConnectionError) {
+      // A timeout may still have been billed, so the allowance is not given back.
       console.error('Anthropic API: connection failed or timed out')
       res.status(504).json({ error: 'The AI service did not respond in time. Please try again.' })
     } else if (err instanceof Anthropic.APIError) {
