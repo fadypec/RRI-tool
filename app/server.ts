@@ -3,7 +3,8 @@ import type { ErrorRequestHandler } from 'express'
 import path from 'path'
 import { readFileSync } from 'fs'
 import helmet from 'helmet'
-import { rateLimit } from 'express-rate-limit'
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit'
+import { isIP } from 'node:net'
 import Anthropic from '@anthropic-ai/sdk'
 
 const app = express()
@@ -26,6 +27,17 @@ function trustedProxyHops(): number {
 }
 app.set('trust proxy', trustedProxyHops())
 
+// The address each per-visitor limit counts by. Railway's edge sends the
+// visitor's address in X-Real-IP (its documented header); the address Express
+// works out from X-Forwarded-For is not one stable value per visitor there (a
+// live test in December 2026 showed the limits were never reached). Elsewhere,
+// Express's own answer is used.
+function visitorKey(req: express.Request): string {
+  const realIp = process.env.RAILWAY_ENVIRONMENT ? req.get('x-real-ip')?.trim() : undefined
+  if (realIp && isIP(realIp)) return ipKeyGenerator(realIp)
+  return ipKeyGenerator(req.ip || 'unknown')
+}
+
 app.use(express.json({ limit: '50kb' }))
 // Helmet's defaults, with styles and fonts limited to this site: the fonts are
 // bundled with the app, so no visitor's browser needs to contact a font service.
@@ -47,6 +59,7 @@ app.use(express.static(path.join(import.meta.dirname, 'dist')))
 
 // Per visitor: 20 requests a minute.
 const analyzeRateLimiter = rateLimit({
+  keyGenerator: visitorKey,
   windowMs: 60 * 1000,
   max: 20,
   standardHeaders: true,
@@ -58,6 +71,7 @@ const analyzeRateLimiter = rateLimit({
 // one visitor (or one script) cannot use up the allowance for all the others.
 // A single assessment needs two or three calls. Change it with AI_DAILY_LIMIT_PER_VISITOR.
 const analyzeDailyLimiter = rateLimit({
+  keyGenerator: visitorKey,
   windowMs: 24 * 60 * 60 * 1000,
   max: Number(process.env.AI_DAILY_LIMIT_PER_VISITOR ?? 40),
   standardHeaders: true,
