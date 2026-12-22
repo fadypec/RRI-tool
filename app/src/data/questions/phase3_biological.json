@@ -6,7 +6,7 @@
     {
       "id": "bio-organism-hazard",
       "text": "What containment level is required for the organisms or biological agents in your research?",
-      "helpText": "ACDP Hazard Groups determine the required Containment Level (CL). CL1 = low risk, CL2 = moderate, CL3 = serious disease risk, CL4 = highest risk. Check the ACDP Approved List: https://www.hse.gov.uk/pUbns/misc/energen.htm",
+      "helpText": "ACDP Hazard Groups determine the required Containment Level (CL). CL1 = low risk, CL2 = moderate, CL3 = serious disease risk, CL4 = highest risk. Check the ACDP Approved List: https://www.hse.gov.uk/pubns/misc208.htm",
       "type": "multi-select",
       "options": [
         { "id": "hg1", "label": "Containment Level 1 / Hazard Group 1 (unlikely to cause human disease)", "signal": "none" },
